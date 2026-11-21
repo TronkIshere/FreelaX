@@ -52,27 +52,54 @@ USD của Client → USDC trong ví Client → Escrow trên Avalanche C-Chain �
 
 ## Giao diện
 
-Ảnh chụp nguyên trang trên stack LOCAL_SIMULATION (Anvil, USDC mô phỏng) với tài khoản demo tạo mới. Một Job đi đủ luồng: đăng việc, ký quỹ Avalanche, bàn giao, giải ngân, chứng từ thuế. Không có tiền thật.
+Các ảnh dưới đây chụp nguyên trang trên stack **LOCAL_SIMULATION** (Anvil chain 31337, USDC mô phỏng), dùng hai tài khoản demo mới đăng ký: Client *Nguyễn Minh Anh* và Freelancer *Trần Quốc Bảo*. Cả năm ảnh theo cùng một Job, **"Landing page React cho cửa hàng cà phê"** trị giá **20 USD**, từ lúc đăng việc tới khi có chứng từ thuế. Không có tiền thật.
 
-**Tổng quan:** Job cần xử lý và trạng thái giải ngân trên chuỗi.
+### 1. Tổng quan (Freelancer)
 
-![Tổng quan](docs/images/readme/01-tong-quan.png)
+![Tổng quan: thẻ Job cần xử lý với trạng thái đã giải ngân trên chuỗi](pics/01-tong-quan.png)
 
-**Đăng công việc:** phạm vi, sản phẩm bàn giao và điều kiện nghiệm thu được chốt trước khi tuyển.
+Trang chủ sau khi đăng nhập. Thẻ **Cần xử lý** đưa Job quan trọng nhất lên đầu, kèm giá trị ($20.00) và nhãn trạng thái tiền lấy từ chuỗi: **Đã giải ngân trên chuỗi (mô phỏng)**. Nút **Đối chiếu tài chính** dẫn thẳng tới phần đối soát của Job đó. Bên dưới là thống kê trạng thái hồ sơ (1 Hoàn thành), cột **Công việc gần đây** và danh sách ứng tuyển gần đây.
 
-![Đăng công việc](docs/images/readme/02-dang-cong-viec.png)
+### 2. Đăng công việc (Client)
 
-**Hợp đồng và ký quỹ Avalanche:** bản bàn giao có bằng chứng, hạn review, và ba giao dịch escrow (nạp, ghi nhận bàn giao, giải ngân) đã chốt trên chuỗi.
+![Đăng công việc: form bốn bước với bản xem trước bên phải](pics/02-dang-cong-viec.png)
 
-![Hợp đồng và ký quỹ Avalanche](docs/images/readme/03-hop-dong-ky-quy-avalanche.png)
+Client chốt toàn bộ điều khoản **trước khi** mở tuyển, theo bốn bước:
 
-**Thu nhập Freelancer:** giữ tiền, chi trả, hoàn tiền và lịch sử theo từng Job.
+1. **Nội dung công việc:** tiêu đề, mô tả, danh mục, kỹ năng (tối đa 10).
+2. **Điều kiện thực hiện:** ngân sách USD, hạn bàn giao (ít nhất 24 giờ từ hiện tại), thời hạn review 72 giờ, số lần chỉnh sửa tối đa (0 đến 2).
+3. **Sản phẩm bàn giao:** 1 đến 10 sản phẩm, mỗi sản phẩm có mô tả.
+4. **Điều kiện nghiệm thu:** 1 đến 20 tiêu chí để đánh giá kết quả.
 
-![Thu nhập Freelancer](docs/images/readme/04-thu-nhap-freelancer.png)
+Khung **Bản xem trước** bên phải cập nhật ngay khi nhập. Các điều khoản này về sau được hai bên cùng xác nhận (fingerprint) và gắn vào escrow trên Avalanche.
 
-**Chứng từ thuế (MISA mô phỏng):** khấu trừ thay theo Nghị định 117/2025 (TNCN 2%, GTGT 5%), tải PDF/XML.
+### 3. Hợp đồng và ký quỹ Avalanche (Client)
 
-![Chứng từ thuế](docs/images/readme/05-chung-tu-thue.png)
+![Hồ sơ công việc: bản bàn giao, đồng hồ review và panel Ký quỹ Avalanche với ba giao dịch đã chốt](pics/03-hop-dong-ky-quy-avalanche.png)
+
+Hồ sơ đầy đủ của một Job đã hoàn thành:
+
+- **Điều khoản và hợp đồng/milestone:** hạn bàn giao, review 72 giờ mỗi lượt, lượt chỉnh sửa đã dùng (0/2), giá trị 20 USD.
+- **Bản bàn giao #1:** sản phẩm và bằng chứng nghiệm thu (URL HTTPS), thời điểm gửi, hạn nghiệm thu và số phút còn lại trước khi đủ điều kiện tự duyệt.
+- **Tranh chấp hợp đồng:** chưa có hồ sơ; từ đây có thể mở tranh chấp.
+- **Ký quỹ Avalanche:** nhãn *Mô phỏng* nói rõ đây là USDC không có giá trị thật. Panel đọc trạng thái trực tiếp từ hợp đồng (**Đã giải ngân cho Freelancer**), hiện ví EVM đã liên kết và ba giao dịch **Nạp tiền ký quỹ → Ghi nhận bàn giao → Giải ngân**, mỗi giao dịch có mã hash và nhãn **Đã chốt** (`finalized`).
+- Thanh tiến trình **Assigned → Working → Review → Revision → Approved**, lịch sử bàn giao và phần đánh giá hai chiều.
+
+### 4. Thu nhập Freelancer
+
+![Thu nhập theo công việc: bốn thẻ giải thích luồng tiền và bảng lịch sử thu nhập](pics/04-thu-nhap-freelancer.png)
+
+Bốn thẻ trên cùng giải thích luồng tiền bằng ngôn ngữ người dùng: **Giữ tiền** (Client nạp ký quỹ trước khi bắt đầu), **Chi trả** (sau khi kết quả được duyệt), **Hoàn tiền** (khi công việc đủ điều kiện hủy). Bảng **Lịch sử thu nhập** liệt kê từng Job với giá trị, trạng thái (**Đã giải ngân trên chuỗi (mô phỏng)**, rail *Ký quỹ Avalanche*), trạng thái chi trả VND và nút **Xem chi tiết**. Tab **Chứng từ thuế** nằm ngay bên cạnh.
+
+### 5. Chứng từ thuế (MISA mô phỏng)
+
+![Hồ sơ chứng từ: thu nhập chịu thuế, TNCN 2%, GTGT 5% và nút tải PDF/XML](pics/05-chung-tu-thue.png)
+
+Sau khi đối tác chi VND, MISA (mô phỏng) phát hành chứng từ khấu trừ thuế cho Job:
+
+- **Thu nhập chịu thuế** quy đổi sang VND, **TNCN đã khấu trừ (2%)** và **GTGT khấu trừ thay (5%)**, theo cơ chế sàn khấu trừ thay của Nghị định 117/2025. USDC Freelancer đã nhận trong ví **không bị trừ**.
+- **Tiền công, phí và thuế:** giá trị công việc, tỷ giá USD/VND kèm nguồn và thời điểm quan sát, ngày phát hành, ngày gửi cơ quan thuế, lần đồng bộ gần nhất.
+- **Chứng từ và trạng thái:** trạng thái hồ sơ là căn cứ đối chiếu; cảnh báo hiện rõ khi chưa xác minh được trạng thái chi trả. Freelancer **Tải PDF** hoặc **Tải XML**.
 
 ## Đọc tài liệu theo thứ tự
 
