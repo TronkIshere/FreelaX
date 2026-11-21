@@ -32,6 +32,30 @@ FreelaX là marketplace hai phía cho **Client** (thuê việc) và **Freelancer
 
 Đã kiểm chứng bằng unit/integration test, E2E trên Anvil và Docker Compose (drive, browser, outage) (release, hoàn tiền, tranh chấp, hết hạn review, sự cố) và browser test với tài khoản mới đăng ký. Kết quả Avalanche: [PROJECT_STATUS](docs/avalanche-migration/PROJECT_STATUS.md); chi tiết nghiệp vụ cũ ở [VERIFICATION](docs/business/VERIFICATION.md).
 
+## Giao diện
+
+Ảnh chụp nguyên trang trên stack LOCAL_SIMULATION (Anvil, USDC mô phỏng) với tài khoản demo tạo mới. Một Job đi đủ luồng: đăng việc, ký quỹ Avalanche, bàn giao, giải ngân, chứng từ thuế. Không có tiền thật.
+
+**Tổng quan:** Job cần xử lý và trạng thái giải ngân trên chuỗi.
+
+![Tổng quan](docs/images/readme/01-tong-quan.png)
+
+**Đăng công việc:** phạm vi, sản phẩm bàn giao và điều kiện nghiệm thu được chốt trước khi tuyển.
+
+![Đăng công việc](docs/images/readme/02-dang-cong-viec.png)
+
+**Hợp đồng và ký quỹ Avalanche:** bản bàn giao có bằng chứng, hạn review, và ba giao dịch escrow (nạp, ghi nhận bàn giao, giải ngân) đã chốt trên chuỗi.
+
+![Hợp đồng và ký quỹ Avalanche](docs/images/readme/03-hop-dong-ky-quy-avalanche.png)
+
+**Thu nhập Freelancer:** giữ tiền, chi trả, hoàn tiền và lịch sử theo từng Job.
+
+![Thu nhập Freelancer](docs/images/readme/04-thu-nhap-freelancer.png)
+
+**Chứng từ thuế (MISA mô phỏng):** khấu trừ thay theo Nghị định 117/2025 (TNCN 2%, GTGT 5%), tải PDF/XML.
+
+![Chứng từ thuế](docs/images/readme/05-chung-tu-thue.png)
+
 ## Đọc tài liệu theo thứ tự
 
 1. [Nghiệp vụ hệ thống](docs/business/README.md): sản phẩm làm gì, ai làm gì, quy tắc đã chốt.
