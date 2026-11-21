@@ -39,6 +39,8 @@ type Props = { contractId: string; expectedChainId: number; simulated: boolean; 
  * Freelancer-only, after the escrow released. Non-custodial: the user's own wallet sends the backend-built transfer to the
  * partner deposit address; FreelaX never holds or moves the funds. Shows the on-chain and fiat confirmations separately.
  */
+export const PAYOUT_IN_PROGRESS = new Set(['TRANSFER_SUBMITTED', 'TRANSFER_CONFIRMED', 'FIAT_PAYOUT_PENDING']);
+
 export function AvalanchePayoutSection({ contractId, expectedChainId, simulated, walletFactory }: Props) {
   const [payout, setPayout] = useState<AvalanchePayoutView | null | undefined>(undefined);
   const [unsupported, setUnsupported] = useState<string | null>(null);
@@ -57,6 +59,13 @@ export function AvalanchePayoutSection({ contractId, expectedChainId, simulated,
     }
   }, [contractId]);
   useEffect(() => { void load(); }, [load]);
+  // 2026-11-21: the server advances in-progress payouts on its own; re-read them so the page follows without a click.
+  const inProgress = !!payout && PAYOUT_IN_PROGRESS.has(payout.status);
+  useEffect(() => {
+    if (!inProgress) return;
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'hidden') void load(); }, 10000);
+    return () => window.clearInterval(timer);
+  }, [inProgress, load]);
 
   async function run(work: () => Promise<void>) {
     if (lock.current) return;
@@ -110,9 +119,9 @@ export function AvalanchePayoutSection({ contractId, expectedChainId, simulated,
         <div><dt>Số tiền</dt><dd>{usdcFromBaseUnits(payout.amountBaseUnits) ?? '—'} {token}</dd></div>
         <div><dt>Địa chỉ nhận của đối tác</dt><dd><code>{shortHash(payout.depositAddress)}</code></dd></div>
         <div><dt>Phí do đối tác báo</dt><dd>{payout.partnerReportedFee ?? 'không có'}</dd></div>
-        {payout.platformFeeUsd != null && <div><dt>Phí nền tảng (mô phỏng, quy tắc của đường thanh toán Solana)</dt>
+        {payout.platformFeeUsd != null && <div><dt>Phí nền tảng (mô phỏng, quy tắc phí hiện hành của FreelaX)</dt>
           <dd data-testid="platform-fee">{payout.platformFeeUsd} USD</dd></div>}
-        {payout.taxableAmountVnd != null && <div><dt>Thu nhập chịu thuế (mô phỏng, quy tắc của đường thanh toán Solana)</dt>
+        {payout.taxableAmountVnd != null && <div><dt>Thu nhập chịu thuế (mô phỏng, quy tắc thuế hiện hành của FreelaX)</dt>
           <dd data-testid="taxable-vnd">{payout.taxableAmountVnd.toLocaleString('vi-VN')} VND (tỷ giá {payout.taxUsdToVndRate ?? '—'})</dd></div>}
         <div><dt>Xác nhận chuyển trên chuỗi</dt><dd data-testid="onchain-confirmed">{payout.onChainTransferConfirmed ? 'Đã xác nhận' : 'Chưa'}</dd></div>
         <div><dt>Xác nhận chi trả của đối tác</dt><dd data-testid="fiat-confirmed">{payout.fiatPayoutConfirmed ? 'Đã xác nhận' : 'Chưa'}</dd></div>
@@ -121,7 +130,7 @@ export function AvalanchePayoutSection({ contractId, expectedChainId, simulated,
       </dl>
       <small>{payout.partnerSimulated ? 'Đối tác mô phỏng: không có tiền thật được chi trả. ' : ''}
         Xác nhận chuyển trên chuỗi không có nghĩa là đã chi trả. {payout.taxTreatment === 'SOLANA_RAIL_RULES_SIMULATED'
-          ? 'Phí và thuế là số liệu mô phỏng theo quy tắc của đường thanh toán Solana; chúng không trừ vào số tiền ví của bạn chuyển.'
+          ? 'Phí và thuế là số liệu mô phỏng theo quy tắc hiện hành của FreelaX; chúng không trừ vào số tiền ví của bạn chuyển.'
           : 'Thuế cho chi trả Avalanche chưa được xác định.'}</small>
       <ActionGroup>
         {payout.preparedTransfer && <button className="button" disabled={busy} onClick={() => void transfer()}>Chuyển {token} bằng ví</button>}

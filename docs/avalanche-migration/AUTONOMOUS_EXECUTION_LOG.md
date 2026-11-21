@@ -583,3 +583,95 @@ original reasoning. Do not add routine progress entries.
   Solana escrow scheduler idle when disabled; compose and `.env.example` pass-through.
 - **Tests:** clean JDK 17 reactor of master 72 / 460 / 20, 0 failures, 0 skipped (marketplace +4: SolanaCprClientDisabledTest 2, SolanaEscrowTimeoutSchedulerTest 2; baseline 456).
 - **Runtime check (same day):** dev stack rebuilt from `2f49efa` (`start-dev.sh drive.mjs`, `SOLANA_CPR_ENABLED` unset, so false): marketplace started normally; `drive` **PASS** (Avalanche flows incl. R12 settlement and arbiter paths). Evidence kept local in `.avalanche-dev/evidence/` (not committed).
+
+### L-038: B7 with a real MetaMask (2026-11-20)
+- **Authority:** owner "bạn thử test trên trình duyệt thật kèm meta mask đi"; owner approved every MetaMask prompt.
+- **Before:** remote checked (no new branches; `master` = merge of PR #10); dev stack rebuilt; `drive` PASS and `browser` PASS
+  (15 steps) on `master` `0315c15` (first browser attempt lacked `PLAYWRIGHT_CORE`, environment only).
+- **Run:** see PROJECT_STATUS change note (2026-11-20) and `phase-2/evidence/LOCAL_SIMULATION-b7-metamask-20261120.json`:
+  link, fund, release with MetaMask PASS; contract COMPLETED, escrow RELEASED, freelancer 5 USDC (simulated).
+- **Open:** two UI observations (Solana opt-in button visible with the rail off; legacy payout panel wording); MetaMask
+  account-change/disconnect and dispute paths not exercised.
+
+### L-039: Solana controls hidden in the UI (2026-11-20)
+- **Authority:** owner "cái râu ria còn liên quan đến Solana thì ẩn đi để giao diện nhìn sạch sẽ".
+- **Change:** `frontend/src/solanaUi.ts` (`VITE_SOLANA_ENABLED`, default false); Solana opt-in button, Solana wallet panel on
+  the simulated path and the sign-in auto Solana wallet call gated; payout wording without "Solana"; build pass-through.
+- **Tests:** frontend 32 files / 885 (+2 in `Funding.test.tsx`), `tsc -b` clean.
+
+### L-040: Legacy money sections hidden on Avalanche-rail contracts (2026-11-20)
+- **Authority:** owner "tập trung sửa lại hai cái giao diện kia cho đúng" (observations of L-038).
+- **Change:** `financeStatus.ts` helpers (`avalancheContract`, `avalancheFunded`, `avalancheReleased`); `ContractLifecycle.tsx`
+  hides the legacy funding panel and settlement section; `financeSpine.ts` / `Finance.tsx` chain-based labels and
+  not-applicable legacy stages; `Workflow.tsx` partner-mock sentence hidden on Avalanche contracts.
+- **Tests:** frontend 32 files / 890 (+5 in `ContractFinancial.test.tsx`), `tsc -b` clean; verified in Chrome on the dev stack.
+
+### L-041: Avalanche panel offers by on-chain state (2026-11-20)
+- **Authority:** owner "có đồng ý làm luôn mấy cái đó" (open points of L-040).
+- **Change:** `offersForChainState` in `frontend/src/avalancheActions.ts`, used by `AvalancheEscrowPanel.tsx` (replaces the
+  single R12 mutual-settle filter); the action group is not rendered when no action applies.
+- **Tests:** frontend 32 files / 894 (+4 in `avalancheActions.test.ts`; `AvalanchePanel.test.tsx` fixtures given a chain state),
+  `tsc -b` clean; verified in Chrome.
+
+### L-042: B7 notification observation corrected (2026-11-20)
+- The "freelancer notifications empty" observation of L-038 was wrong: the checking script read the page wrapper, not
+  `data.data`. Re-read: RELEASE_CONFIRMED, FUNDING_CONFIRMED, JOB_ASSIGNED present for the freelancer; release notification
+  visible to the client on the Hoạt động page. Evidence file corrected with a dated note. No code change.
+
+### L-043: Avalanche contracts approved by the on-chain release only (2026-11-21)
+- **Authority:** owner "có tôi đồng ý luôn" on the proposed fix.
+- **Change:** backend `ContractSubmissionService` (APPROVE refused, auto-review skipped on Avalanche contracts); frontend
+  `ContractLifecycle.tsx` (no approve button, release hint). Tests: `ContractSubmissionServiceTest` +1,
+  `ContractLifecycle.test.tsx` +1.
+- **Results:** JDK 17 reactor (clean) 72 / 461 / 20; frontend 32 / 895, `tsc -b` clean.
+- **Local data:** demo contract "Landing page…" reverted from RELEASE_PENDING/APPROVED to SUBMITTED in the dev stack database.
+
+### L-044: Simulated-account buttons removed for the parties (2026-11-21)
+- **Authority:** owner "có tôi đồng ý luôn" (fix of the simulated-account buttons reported during demo preparation).
+- **Change:** `AvalancheEscrowPanel.tsx` `simulatedFor` (arbiter, or release by a non-client); `AvalanchePanel.test.tsx` updated
+  (+1 test; the extension-request test now uses the wallet path).
+- **Results:** frontend 32 / 896, `tsc -b` clean. Probe on the dev stack (2026-11-20): party `execute` of `fund` REVERTED
+  with linked wallets, as explained above.
+
+### L-045: MISA Decree 117 withholding scheme (2026-11-21)
+- **Authority:** owner decision 2026-11-21 (PROJECT_STATUS "Owner decision (2026-11-21)"): step 05 option (a), PIT 2% + VAT 5%.
+- **Change:** `misa-backend` `TaxScheme`, `TaxEngineService` default methods, payout/certificate entities, request/response
+  DTOs, PDF and XML. Tests: `CertificateRecoveryTest` +2, `PayoutTransactionServiceImplTest` +2.
+- **Results:** misa-backend (JDK 17, clean) 24 / 24 pass.
+
+### L-046: MISA certificate for released Avalanche escrows (2026-11-21)
+- **Authority:** owner decision 2026-11-21 (step 05 option (a), Decree 117).
+- **Change:** `AvalancheTaxCertificatePreparer`, `AvalancheTaxCertificateScheduler`, `TaxCertificateServiceImpl`
+  (`exportForAvalancheRelease`, Avalanche completion check, scheme-aware payout record, VAT from MISA), `MisaBackendClient`
+  (scheme overload, `income.vatWithheld`), `WorkContractRepository` query, V10 migration, config flag. Test:
+  `AvalancheTaxCertificateTest` (4).
+- **Results:** JDK 17 reactor (clean) 72 / 465 / 24.
+
+### L-047: Avalanche finance stages 03 to 05 (2026-11-21)
+- **Authority:** owner decision 2026-11-21.
+- **Change:** `financeSpine.ts` (`contractMoneyStages` with the payout view), `financeStatus.ts` (refresh until the
+  certificate exists), `Finance.tsx` (payout read, VAT on the tax page), `types.ts`. Tests: `ContractFinancial.test.tsx`
+  (stage test rewritten, +2).
+- **Results:** frontend 32 / 898, `tsc -b` clean.
+
+### L-048: VND payouts in progress advance automatically (2026-11-21)
+- **Authority:** owner "có luôn bạn" (offer to remove the manual "Làm mới chi trả" step).
+- **Change:** `AvalanchePayoutRefreshScheduler`, `AvalanchePayoutRequestRepository.findTop20ByStatusInOrderByUpdatedAtAsc`,
+  config `avalanche-payout.auto-refresh`; frontend `AvalanchePayoutSection.tsx` polling, `contractFinanceNeedsRefresh` payout
+  argument. Tests: `AvalanchePayoutRefreshSchedulerTest` (1), `AvalanchePayoutSection.test.tsx` +1.
+- **Results:** JDK 17 reactor (clean) 72 / 466 / 24; frontend 32 / 899, `tsc -b` clean.
+
+### L-049: README section on how FreelaX uses Avalanche (2026-11-21)
+- **Authority:** owner "Ghi vào luôn đi", then "commit và push đi" (push of branch `avalanche/readme-avalanche-section`).
+- **Change:** `README.md` new section after "Kiến trúc nhanh"; PROJECT_STATUS owner push decision and change note.
+- **Results:** documentation only; no suite affected, none run.
+
+### L-050: README restructured for the judges (2026-11-21)
+- **Authority:** owner request in session (Vietnamese README showing the strengths; no simulation section; Fuji phrased as human-signed by design).
+- **Change:** `README.md` rewritten; relative links checked to exist. Branch `avalanche/readme-judges` (from `avalanche/readme-avalanche-section`), not pushed.
+- **Results:** documentation only; no suite affected, none run.
+
+### L-051: README end-to-end guide for the judges (2026-11-21)
+- **Authority:** owner request in session.
+- **Change:** README "Dành cho ban giám khảo" rewritten (start, accounts, MetaMask, manual E2E, branches, drivers); relative links checked. Branch `avalanche/readme-e2e-guide`, not pushed.
+- **Results:** documentation only; the walk-through and the funding commands were not executed in this change.

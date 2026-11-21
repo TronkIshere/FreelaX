@@ -659,3 +659,148 @@ The owner chose option (a). Implemented on `avalanche/next`:
 - The code stays in `master` for reference; nothing was removed. Setting `SOLANA_CPR_ENABLED=true` restores the previous
   behaviour (it still needs a Solana gateway, available on branch `solana`).
 Tests: clean JDK 17 reactor of master 72 / 460 / 20, 0 failures, 0 skipped (marketplace +4: SolanaCprClientDisabledTest 2, SolanaEscrowTimeoutSchedulerTest 2; baseline 456).
+
+## Change note (2026-11-20): B7 with a real MetaMask extension (LOCAL-SIM)
+At the owner's request the browser wallet check was run in the owner's Chrome with MetaMask, against the dev stack built from
+`master` `0315c15` (chain 31337, Solana rail off). The owner added the local network, used a fresh MetaMask account and approved
+every prompt; Claude drove the page and checked UI, backend and chain. Result: wrong-network refusal, closed/rejected prompt,
+wallet link (EIP-191), escrow funding (approve + fund) and client release **PASS**, each followed to FINALIZED with UI, backend and
+chain agreeing ([evidence](phase-2/evidence/LOCAL_SIMULATION-b7-metamask-20261120.json)). The freelancer side used a throwaway
+wallet (not MetaMask). Not covered with MetaMask: account-change and disconnect events, dispute/R12/arbiter paths. B7 row: the
+MetaMask link, fund and release paths are now exercised (LOCAL-SIM); Fuji is not. Two UI observations recorded in the evidence
+(Solana opt-in button still visible with the rail off; legacy payout panel wording on a released Avalanche contract), not changed.
+
+## Change note (2026-11-20): Solana controls hidden in the UI (R13 follow-up)
+Owner instruction (2026-11-20): hide the remaining Solana-related UI so the screens are clean. Frontend flag
+`VITE_SOLANA_ENABLED` (default **false**; Dockerfile, compose and `.env.example` pass-through). When false: no
+"Chọn ký quỹ Solana" button, no Solana wallet connection panel on the simulated funding path, no automatic Solana wallet call
+at sign-in. The Avalanche payout labels no longer name the Solana rail ("quy tắc hiện hành của FreelaX", still labelled
+simulated; the rules themselves are unchanged, owner decision 2026-11-05). Records of older Solana contracts keep their history
+labels ("Solana (tham chiếu cũ)", Escrow Solana section). Frontend 32 files / 885 tests (+2), `tsc -b` clean.
+
+## Change note (2026-11-20): legacy money sections hidden on Avalanche-rail contracts (B7 follow-up)
+Found in the MetaMask run (B7, 2026-11-20). For a contract whose `paymentNetworkId` starts with `avalanche`, funding and release
+are chain records shown by the Avalanche panel; the marketplace funding/settlement records never exist for it. Now: the legacy
+bank funding panel and the "Giải ngân hợp đồng" settlement section are not shown on such contracts; the finance page reads
+funding and release from the contract state ("Đã nạp ký quỹ trên chuỗi (mô phỏng)", "Đã giải ngân trên chuỗi (mô phỏng)") and
+marks the legacy wallet/VND/certificate stages "Không áp dụng cho ký quỹ Avalanche"; the partner-mock fee sentence is not shown
+on Avalanche contracts. Other rails unchanged. Frontend 32 files / 890 tests (+5), `tsc -b` clean; checked in the browser on
+the dev stack (contract page and finance page of the released MetaMask contract).
+
+## Change note (2026-11-20): Avalanche panel offers only the actions the escrow state allows
+Owner instruction (2026-11-20, B7 follow-up). The Avalanche escrow panel showed every action of the role (fund, extension,
+release, mutual refund) whatever the on-chain state, so a released escrow still showed four pairs of buttons that could only
+revert. New `offersForChainState` (frontend `avalancheActions.ts`) mirrors the state checks of `FreelaXEscrow`: fund only before
+the escrow exists; submit Funded/Revision; revision request Submitted; extension Funded; dispute anchor Funded/Submitted/Revision;
+release Submitted (the freelancer only after the review window); mutual refund Funded/Submitted/Revision; resolve and mutual
+settlement Disputed; nothing once Released or Refunded. Presentation only: the backend and the contract still decide.
+Frontend 32 files / 894 tests (+4; six panel tests now give the snapshot the state their action needs), `tsc -b` clean; checked
+in Chrome on the released MetaMask contract (no action buttons, only "Làm mới trạng thái").
+
+## Change note (2026-11-21): Avalanche contracts are approved by the on-chain release only
+Found in the owner's demo run (2026-11-20): the client pressed "Duyệt bàn giao" before the freelancer had anchored the
+submission on chain. The marketplace moved the milestone to RELEASE_PENDING while the escrow was still Funded, and an approved
+submission can no longer be anchored, so the contract could never be released (deadlock). Owner approved the fix ("có tôi đồng
+ý luôn"). Now, for a contract whose `paymentNetworkId` starts with `avalanche`: `ContractSubmissionService.decide` refuses
+APPROVE (`SUBMISSION_INVALID_STATE`) and `autoReview` skips it (after the review window the release is permissionless on chain);
+the client page shows no "Duyệt bàn giao" button but a hint to release with the wallet once the submission is anchored. Revision
+request and dispute are unchanged. Other rails unchanged. Additive Java 17 change (R11). JDK 17 reactor clean: payment 72,
+marketplace **461** (+1), misa 20; frontend 32 files / 895 at this commit, `tsc -b` clean. The stuck demo contract in the local
+dev database was put back to "in review" by hand (LOCAL only, throwaway data).
+
+## Change note (2026-11-21): simulated-account buttons removed for the contract parties
+Found while preparing the owner's demo (2026-11-20): "… bằng tài khoản mô phỏng" makes the gateway sign as its own test buyer or
+test freelancer (`EscrowActionServiceImpl` signer roles), never as the parties' linked wallets, while the marketplace requires
+linked wallets and the escrow checks the sender (`fund`: `msg.sender == client`); for the parties these buttons could only
+revert. The Avalanche panel now offers the simulated path only where it works: the arbiter's resolution (arbiter signer) and a
+release by someone other than the client after the review window (relayer; permissionless on chain). Frontend only. Frontend
+32 files / 896 tests, `tsc -b` clean.
+
+## Owner decision (2026-11-21, in session, authoritative): Avalanche finance stages and Decree 117 certificate
+Asked in session why the "Xác nhận chuyển tiền trong ví", "Chuyển VND" and "Chứng từ thuế" stages were "Không áp dụng" on
+Avalanche contracts, the owner decided (answers "1/ bước 5a, 2/ GTGT 5% + TNCN 2% (sàn khấu trừ thay theo Nghị định 117/2025)"):
+1. All three stages are shown on Avalanche contracts with their real state: the wallet transfer is the on-chain release, the VND
+   payout is the freelancer's own request through the mock partner, and the certificate is created.
+2. **Step 05 option (a):** when an Avalanche escrow is released, a **simulated MISA withholding certificate** is created. This
+   **supersedes** the part of the payout decision of 2026-11-05 that said "no MISA record for the Avalanche rail".
+3. **Tax computation:** the platform withholds on behalf of the individual provider under Decree 117/2025/ND-CP: **PIT 2% +
+   VAT 5%** of the service revenue (escrowed amount converted to VND with the existing USD/VND rate provider and Solana-rail
+   rounding). The legacy rails keep the configured PIT rate (10%) unchanged.
+Simulation only: no real tax filing; the USDC the freelancer received on chain is never reduced. Engineering note, not legal
+advice: the Decree 117 rates are the owner's choice for the demo; a real deployment needs a tax adviser's confirmation.
+
+## Change note (2026-11-21): MISA Decree 117 withholding scheme
+`misa-backend` (additive, Java 17, R11): optional `taxScheme` on a payout transaction (`VN_DECREE_117_SERVICES`; anything else
+is rejected, absent keeps the legacy behaviour); the certificate withholds PIT 2% and records `vatWithheld` 5% (new nullable
+columns `payout_transaction.tax_scheme`, `withholding_certificate.vat_withheld`, created by the existing `ddl-auto=update`);
+the scheme is part of the payout idempotency check and, only when present, of the certificate fingerprint (legacy fingerprints
+unchanged); PDF row 6 and XML carry the VAT. misa tests **24** (+4).
+
+## Change note (2026-11-21): MISA certificate for released Avalanche escrows (Decree 117)
+`marketplace-backend` (additive, Java 17, R11): `AvalancheTaxCertificateScheduler` (flag `avalanche-tax-certificate.enabled`,
+default **true** by the owner decision of 2026-11-21; false restores the previous behaviour) finds COMPLETED Avalanche
+contracts without a tax record; `AvalancheTaxCertificatePreparer` records the escrowed amount, the USD/VND rate (existing
+provider, Solana-rail rounding), the taxable VND, reference `avalanche-release:<contractId>` and scheme
+`VN_DECREE_117_SERVICES`; `TaxCertificateServiceImpl.exportForAvalancheRelease` registers the taxpayer and records the payout
+with the scheme in MISA (one automatic attempt, then the participant's retry, as on the unified rail). Flyway **V10** adds
+nullable `tax_certificate_records.tax_scheme` and `vat_withheld_vnd`; the API exposes both. The freelancer's tax profile
+(identity number, nationality) must be filled, otherwise the export fails and can be retried. JDK 17 reactor (clean): payment
+72, marketplace **465** (+4), misa 24.
+
+## Change note (2026-11-21): Avalanche finance stages 03 to 05 shown with their real state
+Frontend (owner decision 2026-11-21): on an Avalanche contract, "Xác nhận chuyển tiền trong ví" is done at the on-chain release
+(USDC sent straight to the linked wallet); "Chuyển VND" shows the freelancer's own mock-partner payout request (not requested,
+in progress, paid, failed); "Chứng từ thuế" follows the MISA record and lists taxable revenue, PIT 2% and VAT 5%. Each stage
+has its own explanation (previously one repeated sentence). The finance page keeps refreshing a released contract until its
+certificate exists; the tax record page shows the VAT and a Decree 117 simulation note. Frontend 32 files / **898** tests,
+`tsc -b` clean.
+
+## Change note (2026-11-21): VND payouts in progress advance automatically
+Owner request in session ("có luôn bạn") after a payout stayed at TRANSFER_SUBMITTED until "Làm mới chi trả" was clicked.
+`AvalanchePayoutRefreshScheduler` (flag `avalanche-payout.auto-refresh`, default **true** by that request; false = manual only)
+runs the freelancer's own refresh every 10 s for payouts in TRANSFER_SUBMITTED, TRANSFER_CONFIRMED or FIAT_PAYOUT_PENDING
+(on-chain transfer check, then the mock partner's fiat status). It sends no transaction, moves no funds and never changes the
+partner. The payout section re-reads an in-progress payout every 10 s and the finance page keeps refreshing while one is in
+progress. JDK 17 reactor (clean): payment 72, marketplace **466** (+1), misa 24; frontend 32 files / **899**, `tsc -b` clean.
+
+## Owner push decision (2026-11-21)
+Owner instruction in session ("commit và push đi"): commit the README Avalanche section and push branch
+`avalanche/readme-avalanche-section` to `origin`. Push of this branch only; `master` is not pushed directly.
+
+## Change note (2026-11-21): README section on how FreelaX uses Avalanche
+Owner request in session. `README.md` gains the section "Vì sao Avalanche và FreelaX tận dụng nó thế nào" (contract custody,
+permissionless release, EIP-712 authorizations, role-separated keys, `finalized`-based confirmation with the Fuji lab-contract
+timings, Continuous Execution handling, Circle USDC pinning, EVM tooling, event logs, environment guards), with the limits stated:
+no speed or cost advantage over Solana is claimed (D1) and the FreelaX escrow is not deployed on Fuji (B2 BLOCKED).
+Documentation only; no code or test change.
+
+## Change note (2026-11-21): README restructured for the judges
+Owner request in session: README rewritten in Vietnamese around the project's strengths (three differentiators, Avalanche
+usage table, features, architecture, tests with evidence links, a "for the judges" quick start, roadmap). Owner choices: the
+README does not carry the simulation-scope section (the owner answers that question in person; `docs/SIMULATION_SCOPE.md` is
+unchanged and still linked; the README still names the networks 31337/43113 and states that Mainnet is refused) and the Fuji
+escrow deployment is presented as human-signed by design and listed under the roadmap (B2 unchanged: BLOCKED). The
+"AI-assisted financial monitoring" wording is not repeated in the README (no such module exists in the code). The seeded client
+email is not listed. Funding commands for a MetaMask account on Anvil are taken from the patterns in `compose-avalanche/run.sh`
+(`anvil_setBalance`, MockUSDC `mint`); not executed in this change. Documentation only; no code or test change.
+
+## Owner push decision (2026-11-21, second)
+Owner instruction in session ("commit n push"): push branch `avalanche/readme-judges` (README restructure, `186d39f`) to
+`origin`. Push of this branch only; `master` is not pushed directly.
+
+## Owner push decision (2026-11-21, third)
+Owner instruction in session ("tôi cần vào thẳng master cơ"): fast-forward `master` to branch `avalanche/readme-judges`
+(README changes and their status notes) and push `master` to `origin`, without a pull request. Documentation only.
+
+## Change note (2026-11-21): README end-to-end guide for the judges
+Owner request in session. The README section "Dành cho ban giám khảo" now has six parts: what to read, one-command start
+(`start-dev.sh`) with the port table, login accounts (new Client and Freelancer registrations; seeded freelancer and admin;
+seed passwords read from the throwaway `.avalanche-dev/env`), MetaMask preparation (local network, two accounts, gas and
+MockUSDC funding commands from the `run.sh` patterns, wallet link), an eight-step manual end-to-end walk-through with the
+dispute, revision, mutual refund and auto-release branches (auto-release referenced to the Foundry tests, no time-warp command
+is given), and the automated drivers. UI labels were checked against the frontend sources (`avalancheActions`/
+`avalanchePresentation`, `Auth.tsx`, routes). Nothing was executed. Documentation only.
+
+## Owner push decision (2026-11-21, fourth)
+Owner instruction in session ("push đi"): fast-forward `master` to branch `avalanche/readme-e2e-guide` (README end-to-end
+guide, `9d63738`) and push `master` to `origin`, as with the previous README changes. Documentation only.

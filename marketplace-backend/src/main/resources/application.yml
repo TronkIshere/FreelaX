@@ -71,6 +71,12 @@ avalanche-gateway:
   network: ${AVALANCHE_GATEWAY_NETWORK:avalanche-local}
   settlement-notifications: ${AVALANCHE_GATEWAY_SETTLEMENT_NOTIFICATIONS:false}
 
+# Owner decision 2026-11-21: when an Avalanche escrow is released, a simulated MISA withholding certificate is created under
+# Decree 117/2025 (platform withholds PIT 2% + VAT 5% on behalf of the provider). false restores the previous behaviour
+# (no certificate on the Avalanche rail). The USDC the freelancer's wallet received is never changed by this.
+avalanche-tax-certificate:
+  enabled: ${AVALANCHE_TAX_CERTIFICATE_ENABLED:true}
+
 # Phase 3 non-custodial Avalanche payout adapter. Default: disabled, no partner -> explicit UNSUPPORTED_RAIL, no fallback.
 # Only 'none' and 'local-mock' (LOCAL_SIMULATION, avalanche-local) exist; no real partner is integrated.
 avalanche-payout:
@@ -78,6 +84,8 @@ avalanche-payout:
   partner: ${AVALANCHE_PAYOUT_PARTNER:none}
   local-mock-token-address: ${AVALANCHE_PAYOUT_LOCAL_MOCK_TOKEN_ADDRESS:}
   local-mock-deposit-address: ${AVALANCHE_PAYOUT_LOCAL_MOCK_DEPOSIT_ADDRESS:0x00000000000000000000000000000000000c0ffe}
+  # Owner request 2026-11-21: payouts in progress are refreshed automatically (same check as "Làm mới chi trả"); false = manual.
+  auto-refresh: ${AVALANCHE_PAYOUT_AUTO_REFRESH:true}
 
 solana-cpr:
   # R13 (owner decision 2026-11-12): the Solana gateway is not in master (branch solana); calls fail closed with SOLANA_RAIL_DISABLED
