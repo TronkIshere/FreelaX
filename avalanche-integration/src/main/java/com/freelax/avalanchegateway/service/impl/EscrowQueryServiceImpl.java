@@ -110,7 +110,7 @@ public class EscrowQueryServiceImpl implements EscrowQueryService {
         return new EscrowResponse(environmentName(), true, environment.chainId(), id, s.statusName().toUpperCase(), s.client(), s.freelancer(),
                 s.arbiter(), s.amount().toString(), s.maxRevisions(), s.revisionsUsed(), s.extensionUsed(), s.reviewWindowSeconds(),
                 s.submissionCount(), s.authNonce(), s.deliveryDueAt(), s.originalDeliveryDueAt(), s.requestedDeliveryDueAt(), s.reviewDueAt(),
-                s.submissionHash(), s.resolutionHash(), s.disputedBy(), s.disputedAt());
+                s.submissionHash(), s.resolutionHash(), s.disputedBy(), s.disputedAt(), s.fallbackArbiter(), s.disputeDueAt(), s.termsHash());
     }
 
     @Override

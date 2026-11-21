@@ -80,7 +80,7 @@ public class AvalancheActionAuthorizer {
         Caller caller = new Caller(userId, admin, isClient(contract, userId), isFreelancer(contract, userId));
         Map<String, Object> params = new HashMap<>();
         switch (action) {
-            case FUND -> authorizeFund(caller, contract, params);
+            case FUND -> authorizeFund(caller, contract, in, params);
             case SUBMIT -> authorizeSubmit(caller, contract, in, params);
             case REVISE -> authorizeRevision(caller, contract, in, params);
             case EXTENSION_REQUEST -> authorizeExtensionRequest(caller, in, params);
@@ -138,7 +138,7 @@ public class AvalancheActionAuthorizer {
         return usd.movePointRight(USDC_DECIMALS).toBigIntegerExact().toString();
     }
 
-    private void authorizeFund(Caller caller, WorkContract contract, Map<String, Object> params) {
+    private void authorizeFund(Caller caller, WorkContract contract, AvalancheActionInput in, Map<String, Object> params) {
         require(caller.client(), "only the client funds");
         require(contract.getStatus() == ContractStatus.PENDING_FUNDING, "the contract is not awaiting funding");
         Milestone milestone = milestone(contract.getId());
@@ -154,6 +154,29 @@ public class AvalancheActionAuthorizer {
         params.put("reviewWindowHours", contract.getReviewWindowHours());
         params.put("maxRevisions", contract.getMaxRevisions());
         params.put("highValueGrace", false);
+        params.put("termsHash", termsHash(contract));
+        // R14 item 4: the client's own EIP-2612 permit (escrow v2); it only lets the escrow pull exactly the authorized amount
+        if (in != null && in.permitSignature() != null) {
+            require(in.permitSignature().matches("0x[0-9a-fA-F]{130}") && in.permitDeadline() != null
+                    && in.permitDeadline() > Instant.now().getEpochSecond(), "a valid permit signature and deadline are required");
+            params.put("permitSignature", in.permitSignature());
+            params.put("permitDeadline", in.permitDeadline());
+        }
+    }
+
+    /**
+     * R14 item 1: the hash anchored on chain by escrow v2. It is the SHA-256 terms fingerprint both parties accepted (the
+     * canonical, length-prefixed serialization in {@code JobServiceImpl.termsFingerprint}, reproducible by anyone who holds
+     * the terms). A contract created without a recorded fingerprint anchors the hash of its recorded escrow terms instead.
+     * A v1 gateway ignores the parameter.
+     */
+    public String termsHash(WorkContract contract) {
+        String fingerprint = contract.getAcceptedTermsFingerprint();
+        if (fingerprint != null && fingerprint.matches("[0-9a-f]{64}")) {
+            return "0x" + fingerprint;
+        }
+        return sha("freelax-contract-terms-v1|" + contract.getId() + "|" + contract.getBudgetUsd().stripTrailingZeros().toPlainString()
+                + "|" + contract.getDeliveryDueAt().getEpochSecond() + "|" + contract.getReviewWindowHours() + "|" + contract.getMaxRevisions());
     }
 
     private void authorizeSubmit(Caller caller, WorkContract contract, AvalancheActionInput in, Map<String, Object> params) {

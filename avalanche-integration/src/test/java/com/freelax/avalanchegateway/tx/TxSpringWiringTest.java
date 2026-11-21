@@ -143,7 +143,7 @@ class TxSpringWiringTest {
                 .run("--server.port=0", "--avalanche.rpc.min-gap-ms=0", "--avalanche.deployment-manifest=" + manifest,
                         "--avalanche.environment=LOCAL_SIMULATION", "--avalanche.rpc.primary.url=" + LocalStack.anvilUrl(),
                         "--avalanche.signers.enabled=true", "--avalanche.tx.enabled=true",
-                        "--avalanche.tx.reconcile-interval-ms=200",
+                        "--avalanche.tx.reconcile-interval-ms=200", "--avalanche.alerts.enabled=true",
                         "--avalanche.db.url=" + LocalStack.jdbcUrl(), "--avalanche.db.username=" + LocalStack.dbUser(),
                         "--avalanche.db.password=" + LocalStack.dbPassword())) {
             SignerRegistry registry = ctx.getBean(SignerRegistry.class);
@@ -168,6 +168,8 @@ class TxSpringWiringTest {
             }
             assertEquals(TxState.CONFIRMED, state, "the scheduler reconciled the record on its own");
             assertTrue(repository.findById(submitted.id()).orElseThrow().receiptStatus() == 1);
+            assertEquals(java.util.List.of(), ctx.getBean(com.freelax.avalanchegateway.alert.OperatorAlertMonitor.class).runOnce().alerts(),
+                    "upgrade item 8: the opt-in monitor is wired with the tx store and reports a healthy stack as quiet");
         }
     }
 }

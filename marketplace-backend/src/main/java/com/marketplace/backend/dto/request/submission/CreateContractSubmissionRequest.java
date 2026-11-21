@@ -35,6 +35,10 @@ public class CreateContractSubmissionRequest {
         private String url;
         @Size(max = 2000)
         private String description;
+        /** R14 item 3: SHA-256 of an evidence file uploaded for this contract; omitted from the payload hash when absent. */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        @jakarta.validation.constraints.Pattern(regexp = "[0-9a-f]{64}")
+        private String contentSha256;
     }
 
     @Getter
@@ -46,5 +50,8 @@ public class CreateContractSubmissionRequest {
         private String url;
         @Size(max = 2000)
         private String note;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        @jakarta.validation.constraints.Pattern(regexp = "[0-9a-f]{64}")
+        private String contentSha256;
     }
 }

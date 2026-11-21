@@ -255,6 +255,13 @@ class AvalanchePayoutServiceImplTest {
     }
 
     @Test
+    void goldenFiguresOfTheAvalancheTaxCertificateScreenshot() {
+        BigDecimal rate = SolanaRailFeeTaxRules.storedTaxRate(new BigDecimal("25729.72"));
+        assertEquals(new BigDecimal("514594"), SolanaRailFeeTaxRules.taxableAmountVnd(new BigDecimal("20.00"), rate),
+                "20 USD x 25,729.72 = 514,594.40 VND taxable income");
+    }
+
+    @Test
     void aRowCreatedBeforeV9IsReportedWithoutFiguresAsNotDefined() {
         AvalanchePayoutRequest old = new AvalanchePayoutRequest();
         old.setId(UUID.randomUUID());

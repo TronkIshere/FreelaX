@@ -34,4 +34,8 @@ public class SubmissionEvidence extends AbstractEntity<UUID> {
 
     @Column(length = 2048)
     private String url;
+
+    /** R14 item 3 (V11): SHA-256 of the referenced evidence file; null for a URL-only line. */
+    @Column(name = "content_sha256", length = 64, columnDefinition = "char(64)")
+    private String contentSha256;
 }

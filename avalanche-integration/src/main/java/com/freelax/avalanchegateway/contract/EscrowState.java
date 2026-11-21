@@ -6,7 +6,18 @@ import java.math.BigInteger;
 public record EscrowState(String client, String freelancer, String arbiter, BigInteger amount, int status, int maxRevisions,
                           int revisionsUsed, boolean extensionUsed, long reviewWindowSeconds, long submissionCount, long authNonce,
                           long deliveryDueAt, long originalDeliveryDueAt, long requestedDeliveryDueAt, long reviewDueAt,
-                          String submissionHash, String resolutionHash, String disputedBy, long disputedAt) {
+                          String submissionHash, String resolutionHash, String disputedBy, long disputedAt,
+                          String fallbackArbiter, long disputeDueAt, String termsHash) {
+
+    /** A version 1 record (no fallback arbiter, dispute deadline or terms hash). */
+    public EscrowState(String client, String freelancer, String arbiter, BigInteger amount, int status, int maxRevisions,
+                       int revisionsUsed, boolean extensionUsed, long reviewWindowSeconds, long submissionCount, long authNonce,
+                       long deliveryDueAt, long originalDeliveryDueAt, long requestedDeliveryDueAt, long reviewDueAt,
+                       String submissionHash, String resolutionHash, String disputedBy, long disputedAt) {
+        this(client, freelancer, arbiter, amount, status, maxRevisions, revisionsUsed, extensionUsed, reviewWindowSeconds, submissionCount,
+                authNonce, deliveryDueAt, originalDeliveryDueAt, requestedDeliveryDueAt, reviewDueAt, submissionHash, resolutionHash,
+                disputedBy, disputedAt, null, 0, null);
+    }
 
     public static final String[] STATUS_NAMES = {"None", "Funded", "Submitted", "Revision", "Disputed", "Released", "Refunded"};
 

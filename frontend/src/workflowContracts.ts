@@ -54,3 +54,22 @@ export function saveAttempt<T>(scope: string, value: T) {
 export function clearAttempt(scope: string) { sessionStorage.removeItem(scope); }
 export const fundingUnresolved = (status: string | undefined) => ['PENDING', 'PROCESSING', 'UNKNOWN'].includes(status || '');
 export const retryDelay = (seconds: number | null | undefined) => Math.min(60, Math.max(5, Number.isFinite(seconds) ? seconds! : 30)) * 1000;
+
+function blobBytes(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
+  // older runtimes (and jsdom) have no Blob.arrayBuffer
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+/** R14 item 3: lower-case hex SHA-256 of a file's bytes, the address under which the evidence file is stored. */
+export async function sha256Hex(data: Blob | ArrayBuffer): Promise<string> {
+  // a typed-array view is accepted across realms (a browser Blob, or jsdom's in tests); a bare ArrayBuffer may not be
+  const bytes = new Uint8Array(data instanceof Blob ? await blobBytes(data) : data);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}

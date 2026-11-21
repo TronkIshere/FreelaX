@@ -15,6 +15,7 @@ public final class EscrowEvents {
 
     public static final List<String> SIGNATURES = List.of(
             "Funded(bytes32,address,address,address,uint256,uint64,uint32,uint8)",
+            "TermsAnchored(bytes32,bytes32,address)",
             "ExtensionRequested(bytes32,uint64)",
             "ExtensionApproved(bytes32,uint64)",
             "WorkSubmitted(bytes32,bytes32,uint32,uint64)",
@@ -61,6 +62,10 @@ public final class EscrowEvents {
                 f.put("deliveryDueAt", number(data, 2));
                 f.put("reviewWindowSeconds", number(data, 3));
                 f.put("maxRevisions", number(data, 4));
+            }
+            case "TermsAnchored" -> { // v2: the canonical terms hash and the fallback arbiter snapshot
+                f.put("termsHash", "0x" + word(data, 0));
+                f.put("fallbackArbiter", address(word(data, 1)));
             }
             case "ExtensionRequested" -> f.put("requestedDeliveryDueAt", number(data, 0));
             case "ExtensionApproved" -> f.put("deliveryDueAt", number(data, 0));

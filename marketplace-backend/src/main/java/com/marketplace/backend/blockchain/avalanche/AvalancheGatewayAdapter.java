@@ -102,7 +102,8 @@ public class AvalancheGatewayAdapter implements BlockchainGateway {
     public EscrowSnapshot escrowSnapshot(EscrowReference escrow) {
         return avalanche.findEscrow(escrow.id()).map(e -> new EscrowSnapshot(new EscrowReference(e.escrowId()),
                 null, NeutralEscrowStatus.parse(e.status()), e.client(), e.freelancer(), e.arbiter(), e.amountBaseUnits(), e.maxRevisions(),
-                e.revisionsUsed(), e.submissionCount(), e.deliveryDueAt(), e.reviewDueAt(), e.submissionHash(), e.resolutionHash()))
+                e.revisionsUsed(), e.submissionCount(), e.deliveryDueAt(), e.reviewDueAt(), e.submissionHash(), e.resolutionHash(), e.termsHash(),
+                e.disputeDueAt()))
                 .orElse(null);
     }
 

@@ -19,24 +19,39 @@ public final class EscrowAuthorizations {
 
     private final long chainId;
     private final String verifyingContract;
+    private final int contractVersion;
 
     public EscrowAuthorizations(long chainId, String verifyingContract) {
+        this(chainId, verifyingContract, 1);
+    }
+
+    /** {@code contractVersion} 2 is FreelaXEscrowV2: EIP-712 domain version "2" and the v2 FundAuthorization members. */
+    public EscrowAuthorizations(long chainId, String verifyingContract, int contractVersion) {
+        if (contractVersion != 1 && contractVersion != 2) {
+            throw new IllegalArgumentException("unsupported escrow contract version " + contractVersion);
+        }
         this.chainId = chainId;
         this.verifyingContract = verifyingContract;
+        this.contractVersion = contractVersion;
     }
 
     public String fundTypedData(FundTerms t, long nonce, long deadline) {
+        if (t.v2() != (contractVersion == 2)) {
+            throw new IllegalArgumentException("terms of contract version " + (t.v2() ? 2 : 1) + " for a version " + contractVersion + " contract");
+        }
+        String v2Type = t.v2() ? "{\"name\":\"fallbackArbiter\",\"type\":\"address\"},{\"name\":\"termsHash\",\"type\":\"bytes32\"}," : "";
+        String v2Message = t.v2() ? ",\"fallbackArbiter\":\"" + t.fallbackArbiter() + "\",\"termsHash\":\"" + t.termsHash() + "\"" : "";
         String type = "\"FundAuthorization\":[{\"name\":\"escrowId\",\"type\":\"bytes32\"},{\"name\":\"client\",\"type\":\"address\"},"
                 + "{\"name\":\"freelancer\",\"type\":\"address\"},{\"name\":\"token\",\"type\":\"address\"},{\"name\":\"amount\",\"type\":\"uint256\"},"
                 + "{\"name\":\"fundingExpiresAt\",\"type\":\"uint64\"},{\"name\":\"deliveryDueAt\",\"type\":\"uint64\"},"
                 + "{\"name\":\"reviewWindowHours\",\"type\":\"uint32\"},{\"name\":\"maxRevisions\",\"type\":\"uint8\"},"
-                + "{\"name\":\"highValueGrace\",\"type\":\"bool\"},{\"name\":\"arbiter\",\"type\":\"address\"},"
+                + "{\"name\":\"highValueGrace\",\"type\":\"bool\"},{\"name\":\"arbiter\",\"type\":\"address\"}," + v2Type
                 + "{\"name\":\"nonce\",\"type\":\"uint64\"},{\"name\":\"deadline\",\"type\":\"uint64\"}]";
         String message = "{\"escrowId\":\"" + t.escrowId() + "\",\"client\":\"" + t.client() + "\",\"freelancer\":\"" + t.freelancer()
                 + "\",\"token\":\"" + t.token() + "\",\"amount\":\"" + t.amount() + "\",\"fundingExpiresAt\":" + t.fundingExpiresAt()
                 + ",\"deliveryDueAt\":" + t.deliveryDueAt() + ",\"reviewWindowHours\":" + t.reviewWindowHours()
                 + ",\"maxRevisions\":" + t.maxRevisions() + ",\"highValueGrace\":" + t.highValueGrace() + ",\"arbiter\":\""
-                + t.arbiter() + "\",\"nonce\":" + nonce + ",\"deadline\":" + deadline + "}";
+                + t.arbiter() + "\"" + v2Message + ",\"nonce\":" + nonce + ",\"deadline\":" + deadline + "}";
         return typedData("FundAuthorization", type, message);
     }
 
@@ -77,6 +92,29 @@ public final class EscrowAuthorizations {
         return typedData("MutualSettlement", type, message);
     }
 
+    /**
+     * EIP-2612 permit typed data of the token (Circle USDC on Fuji, MockUSDC locally): the client signs it in the wallet so
+     * {@code fundWithPermit} needs no prior approval. Name, version and nonce are read from the token itself.
+     */
+    public static String permitTypedData(long chainId, String token, String tokenName, String tokenVersion, String owner, String spender,
+                                         BigInteger value, BigInteger nonce, long deadline) {
+        return "{\"types\":{" + DOMAIN_TYPE + ",\"Permit\":[{\"name\":\"owner\",\"type\":\"address\"},{\"name\":\"spender\",\"type\":\"address\"},"
+                + "{\"name\":\"value\",\"type\":\"uint256\"},{\"name\":\"nonce\",\"type\":\"uint256\"},{\"name\":\"deadline\",\"type\":\"uint256\"}]},"
+                + "\"primaryType\":\"Permit\",\"domain\":{\"name\":" + jsonString(tokenName) + ",\"version\":" + jsonString(tokenVersion)
+                + ",\"chainId\":" + chainId + ",\"verifyingContract\":\"" + token + "\"},\"message\":{\"owner\":\"" + owner
+                + "\",\"spender\":\"" + spender + "\",\"value\":\"" + value + "\",\"nonce\":\"" + nonce + "\",\"deadline\":\"" + deadline + "\"}}";
+    }
+
+    private static String jsonString(String value) {
+        StringBuilder out = new StringBuilder("\"");
+        for (char c : value.toCharArray()) {
+            if (c == '"' || c == '\\') out.append('\\').append(c);
+            else if (c < 0x20) out.append(String.format("\\u%04x", (int) c));
+            else out.append(c);
+        }
+        return out.append('"').toString();
+    }
+
     public static byte[] digest(String typedDataJson) {
         return Eip712Digest.hash(typedDataJson);
     }
@@ -88,7 +126,7 @@ public final class EscrowAuthorizations {
 
     private String typedData(String primaryType, String structType, String message) {
         return "{\"types\":{" + DOMAIN_TYPE + "," + structType + "},\"primaryType\":\"" + primaryType
-                + "\",\"domain\":{\"name\":\"FreelaXEscrow\",\"version\":\"1\",\"chainId\":" + chainId
+                + "\",\"domain\":{\"name\":\"FreelaXEscrow\",\"version\":\"" + contractVersion + "\",\"chainId\":" + chainId
                 + ",\"verifyingContract\":\"" + verifyingContract + "\"},\"message\":" + message + "}";
     }
 }

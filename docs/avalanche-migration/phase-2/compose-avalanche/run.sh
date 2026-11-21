@@ -23,6 +23,7 @@ mkdir -p "$OUTDIR"; OUTDIR="$(cd "$OUTDIR" && pwd)"; WINOUT="$(win "$OUTDIR")"
 P="${STACK_PROJECT:-fxav}"
 FOUNDRY=ghcr.io/foundry-rs/foundry:v1.8.7
 ANVIL_SENDER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266   # Anvil's well-known unlocked dev account (LOCAL only, no key)
+ANVIL_FALLBACK=0x70997970C51812dc3A010C7d01b50e0d17dc79C8   # Anvil account 1: the escrow v2 fallback arbiter (LOCAL only, no key)
 MANIFEST_REL=avalanche-contracts/deployments/LOCAL_SIMULATION.json
 TMPD="$(mktemp -d)"; ENVF="$TMPD/env"
 if [ "$KEEP" = 1 ]; then mkdir -p "$ROOT/.avalanche-dev"; ENVF="$ROOT/.avalanche-dev/env"; fi
@@ -72,10 +73,10 @@ dc up -d mysql redis anvil >/dev/null
 for _ in $(seq 1 90); do [ "$(docker inspect -f '{{.State.Health.Status}}' shared-mysql 2>/dev/null)" = healthy ] && break; sleep 2; done
 for _ in $(seq 1 60); do docker exec "$P-anvil-1" cast block-number --rpc-url http://localhost:8545 >/dev/null 2>&1 && break; sleep 1; done
 
-echo "[fxav] deploy escrow + MockUSDC (chain guard in Deploy.s.sol; Anvil unlocked account, no key)"
+echo "[fxav] deploy escrow v2 + MockUSDC (chain guard in Deploy.s.sol; Anvil unlocked account, no key)"
 docker run --rm --network "${P}_default" --memory 768m -v "$WINROOT/avalanche-contracts:/work" -w /work \
-  -e DEPLOY_ENVIRONMENT=LOCAL_SIMULATION -e ARBITER="$ANVIL_SENDER" -e AUTH_SIGNER="$ANVIL_SENDER" "$FOUNDRY" \
-  "forge script script/Deploy.s.sol --rpc-url http://anvil:8545 --unlocked --sender $ANVIL_SENDER --broadcast" >/dev/null
+  -e DEPLOY_ENVIRONMENT=LOCAL_SIMULATION -e ARBITER="$ANVIL_SENDER" -e FALLBACK_ARBITER="$ANVIL_FALLBACK" -e AUTH_SIGNER="$ANVIL_SENDER" "$FOUNDRY" \
+  "forge script script/DeployV2.s.sol --sig 'runV2()' --rpc-url http://anvil:8545 --unlocked --sender $ANVIL_SENDER --broadcast" >/dev/null
 [ -f "$ROOT/$MANIFEST_REL" ] || { echo "deployment manifest not written" >&2; exit 4; }
 ESCROW="$(grep -o '"escrow"[^,}]*' "$ROOT/$MANIFEST_REL" | grep -o '0x[0-9a-fA-F]\{40\}')"
 TOKEN="$(grep -o '"token"[^,}]*' "$ROOT/$MANIFEST_REL" | grep -o '0x[0-9a-fA-F]\{40\}')"

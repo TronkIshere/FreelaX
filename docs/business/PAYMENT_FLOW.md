@@ -1,96 +1,85 @@
-# Luồng tiền của một Job
+# Luồng tiền của một Job (rail Avalanche)
 
-> **Phạm vi (2026-11-01):** mọi dòng tiền trong tài liệu này là **mô phỏng** (Mock USDC local hoặc testnet USDC); không có tiền thật, không quyết toán thật, không rút tiền mặt. Xem [SIMULATION_SCOPE](../SIMULATION_SCOPE.md). Nội dung giữ nguyên như lịch sử.
-
-Mỗi Job có **một `paymentFlowId`**. Mọi bước tiền (nộp USD, USDC, vault, release, rút, chi VND, phí, hoàn USD) đều gắn với mã này và có bằng chứng riêng. Hệ thống chỉ ghi một bước là "đã xác nhận" khi có bằng chứng từ nguồn độc lập: sao kê đối tác, hoặc dữ liệu trên Solana. Một response HTTP thành công không được tính là bằng chứng.
-
-Phạm vi: local mock. Số liệu và đối tác đều mô phỏng.
-
-## Tiền đi qua những đâu
+> Viết lại ngày 2026-11-22 theo code trên `master`. Mọi số tiền, phí, thuế, chi trả là **mô phỏng**; chỉ LOCAL_SIMULATION (Anvil 31337) và Fuji (43113),
+> Mainnet ngoài phạm vi ([SIMULATION_SCOPE](../SIMULATION_SCOPE.md)).
 
 ```text
- USD (tài khoản Client)
-   │ 1. Client nộp USD theo quote ─────────────── bằng chứng: sao kê USD của đối tác
+ USDC trong ví Client (MetaMask)
+   │ 1. Client ký permit + fundWithPermit ─────── bằng chứng: receipt finalized + event Funded + TermsAnchored
    ▼
- USDC trong ví Client (Solana)
-   │ 2. On-ramp chuyển Mock USDC ──────────────── bằng chứng: receipt on-chain theo purchase ID
+ Escrow FreelaXEscrow trên Avalanche C-Chain
+   │ 2. Freelancer bàn giao, ký submit (evidenceHash do backend ký EIP-712)
+   │ 3. Client: release │ yêu cầu sửa (tối đa 2) │ mở tranh chấp
+   │    hết hạn duyệt 72 giờ ─► bất kỳ ai gọi được release()
    ▼
- Vault escrow của Milestone (Solana PDA)
-   │ 3. Client ký chuyển vào vault ────────────── bằng chứng: tài khoản escrow + số dư vault
-   │    → công việc mới được bắt đầu
-   │ 4. Duyệt / hết 72 giờ / Admin quyết định
+ USDC trong ví Freelancer ─────────────────────── bằng chứng: event Released
+   │ 4. Freelancer tự ký chuyển USDC tới địa chỉ nạp của đối tác off-ramp
+   │    ───────────────────────────────────────── bằng chứng: receipt finalized, đúng token, đúng một log Transfer
    ▼
- USDC trong ví Freelancer
-   │ 5. Freelancer ký withdrawal ─────────────── bằng chứng: WithdrawalRecord + treasury tăng
+ Đối tác off-ramp (LOCAL: mock có nhãn) chi VND ─ bằng chứng: tham chiếu chi trả của đối tác
+   │ 5. Khi escrow đã release, MISA (mô phỏng) lập chứng từ khấu trừ TNCN 2% + GTGT 5%
    ▼
- Treasury FreelaX (Solana)
-   │ 6. Đối tác trừ phí 3%, khấu trừ thuế 10%, chi VND
-   │    ────────────────────────────────────────── bằng chứng: VND_PAYOUT + PLATFORM_FEE + TAX_WITHHELD
-   ▼
- VND trong tài khoản Freelancer ─► 7. MISA phát hành chứng từ khấu trừ thuế
+ Chứng từ PDF/XML trong Thu nhập → Chứng từ thuế
 ```
 
-**Hủy trước release:** vault → USDC về ví Client → Client ký gửi USDC về treasury → đối tác hoàn **đủ** USD (sao kê `USD_REFUND`), phí 0. `USDC_REFUNDED` và `USD_REFUNDED` là hai mốc khác nhau.
+**Hoàn tiền:** trước tranh chấp, `mutualRefund` cần chữ ký EIP-712 của **cả** Client và Freelancer; ai cũng nộp được giao dịch,
+USDC về ví Client. Trong tranh chấp: arbiter (snapshot lúc nạp) gọi `resolveDispute`, hoặc hai bên cùng ký `mutualSettleDispute`;
+quá `disputeDueAt` (14 ngày sau khi mở) thì arbiter dự phòng (cũng snapshot lúc nạp) cũng gọi được `resolveDispute`, nên tiền
+không bị khóa vô thời hạn. Kết quả luôn là toàn bộ cho một bên, không chia.
 
-**Quá hạn ký quỹ khi đã nộp USD:** timer không tự hủy, vì tiền có thể đã nằm ở đối tác hoặc trong ví Client. Admin bấm "Hủy hợp đồng quá hạn" (sau hạn ít nhất 15 phút), rồi tiền đi theo đường hoàn tiền ở trên.
+**Điều khoản neo trên chuỗi.** Khi nạp, `FundAuthorization` mang `termsHash` = fingerprint SHA-256 của bản điều khoản hai bên đã
+chấp nhận; hợp đồng lưu nó và phát `TermsAnchored`. Marketplace chỉ ghi nhận việc nạp khi hash đọc lại trên chuỗi khớp.
 
-## Ví dụ 100 USD
+**Hợp đồng đang dùng:** [FreelaXEscrowV2 trên Fuji](https://testnet.snowtrace.io/address/0x8Ce84118F145183E7F1076626438393C0Cc4Ae81/contract/43113/code?chainid=43113) (USDC test của Circle). Trên local, cùng mã v2 chạy trên Anvil với MockUSDC.
 
-| Bước | Số tiền |
-| --- | ---: |
-| Client nộp | 100,00 USD |
-| USDC vào ví Client, rồi vào vault | 100,000000 Mock USDC |
-| Freelancer nhận khi release | 100,000000 Mock USDC |
-| Phí FreelaX giữ ở off-ramp | 3,000000 USDC |
-| Thu nhập tính thuế sau phí (97 × 25.000) | 2.425.000 VND |
-| Thuế khấu trừ mô phỏng (10% × 2.425.000) | 242.500 VND |
-| VND thực trả Freelancer | 2.182.500 VND |
-| Nếu hủy trước release | 100,00 USD hoàn Client, phí 0 |
+**Nền tảng không chạm được vào tiền.** Escrow bất biến, không có hàm rút đặc quyền. Backend chỉ ký điều khoản EIP-712; admin,
+pauser, backend signer không chuyển được USDC đang ký quỹ. `pause` chỉ chặn nạp mới, không chặn release, hoàn tiền hay gia hạn.
 
-## Trạng thái của một bước
+## Quy tắc trên chuỗi
 
-`NOT_STARTED` → `PENDING` / `PROCESSING` → `CONFIRMED`; nếu chưa rõ kết quả thì `UNKNOWN`; lỗi chắc chắn thì `FAILED`.
-
-- `UNKNOWN` **không** có nghĩa là thất bại. Hệ thống tra cứu lại theo **cùng reference/idempotency key**, không gửi lệnh tiền mới.
-- Release và refund loại trừ nhau. Một flow chỉ có thể có một trong hai.
-
-## Đối soát 4 ranh giới (màn Admin "Đối soát luồng USDC")
-
-| Ranh giới | So khớp | Mã khi khớp |
+| Quy tắc | Giá trị | Nơi thi hành |
 | --- | --- | --- |
-| USD → USDC Client | Sao kê USD ↔ receipt on-ramp ↔ đúng ví, mint, số lượng | `USD_USDC_MATCH` |
-| Ví Client → vault | Escrow PDA ↔ Milestone, hai bên, mint, số tiền, số dư vault | `VAULT_MATCH` |
-| Vault → người nhận | Escrow đã chốt + vault bằng 0 + đúng người nhận | `RECIPIENT_BY_ESCROW_INVARIANT` |
-| Withdrawal → fiat | WithdrawalRecord ↔ lệnh đối tác ↔ sao kê VND + phí, hoặc hoàn USD | `FIAT_AND_FEE_MATCH` |
+| Hạn nạp | 48 giờ từ lúc backend ký `FundAuthorization` | `AvalancheActionAuthorizer` (`fundingExpiresAt`) |
+| Thời hạn duyệt | 72 giờ sau bàn giao (hợp đồng cho phép 24–168) | `FreelaXEscrow.fund`, `release` |
+| Gia hạn bàn giao | Một lần, tối đa hạn gốc + 7 ngày, Client duyệt trên chuỗi | `requestExtension`, `approveExtension` |
+| Hạn tranh chấp | 14 ngày; sau đó arbiter dự phòng cũng quyết được | `openDispute`, `resolveDispute` (v2) |
+| Nạp bằng permit | Một chữ ký EIP-2612; relayer chỉ nộp được kèm chữ ký EIP-712 của Client | `fundWithPermit` (v2) |
+| Số lần sửa | Tối đa 2 | `requestRevision` |
+| Duyệt | Chính là giao dịch `release()`; marketplace không có nút duyệt thay | `ContractSubmissionService` |
+| Tài sản | USDC native, nhận diện theo `(chainId, địa chỉ hợp đồng)`; USDC.e bị từ chối | gateway, manifest |
 
-- **Trên màn Admin:** bốn ranh giới hiện là bốn chặng *Nộp USD → ví Client*, *Ví Client → vault*, *Vault → người nhận*, *Rút → VND / hoàn USD*, với nhãn *Khớp* (`MATCHED`), *Đang chờ* (`PENDING`), *Lệch* (`MISMATCH`), *Chưa rõ* (`UNKNOWN`). Flow có chặng Lệch hoặc Chưa rõ nằm trong nhóm **Cần xử lý**; mã đối soát và nguồn bằng chứng xem trong **Chi tiết**.
-- **Chặn bước tiếp theo:** ký escrow cần ranh giới 1 `MATCHED`; rút USDC và gửi lệnh fiat cần ranh giới 1–3 `MATCHED`. Trạng thái `MISMATCH` hoặc `UNKNOWN` sẽ chặn.
-- **Quyết định Admin** (`ACKNOWLEDGED`, `ESCALATED`, `CLEARED_BY_EVIDENCE`) chỉ ghi audit, không chuyển tiền, không ghi đè bằng chứng. Hệ thống từ chối "Đã khớp theo bằng chứng mới" khi bằng chứng hiện tại chưa khớp.
-- **Bảng "Tiền đang ở đâu":** tổng theo từng loại tiền, không bao giờ quy đổi cộng chung. Gồm: USD (đã nhận, chờ on-ramp, phải hoàn, đã hoàn); USDC (ví Client, vault, ví người nhận, treasury chờ chi, phí đã thu); VND (phải chi, đã chi); số bước `UNKNOWN`.
+## Phí và thuế
 
-## Phí và chứng từ thuế
+| Mục | Cách tính | Nguồn |
+| --- | --- | --- |
+| Phí nền tảng | `round(giá hợp đồng × 3%, 0,01 USD)`, chỉ là số liệu kế toán: toàn bộ USDC được release và chuyển cho đối tác | `SolanaRailFeeTaxRules.platformFeeUsd` |
+| Tỷ giá | USD/VND từ nhà cung cấp tỷ giá, làm tròn 2 chữ số; nguồn và thời điểm được lưu | `ExchangeRateProvider`, `storedTaxRate` |
+| Doanh thu chịu thuế | `round(giá hợp đồng × tỷ giá, 1 VND)` | `taxableAmountVnd` |
+| TNCN | `round(doanh thu chịu thuế × 2%, 1 VND)` | `misa-backend` `TaxScheme`, `TaxEngineService` |
+| GTGT | `round(doanh thu chịu thuế × 5%, 1 VND)` | như trên |
 
-- Phí 3% = `round(giá Job × 3%, 0,01)`, do Freelancer chịu. Toàn bộ USDC được release cho Freelancer. Tại bước đổi tiền, thu nhập tính thuế = `(USDC đã release − phí USDC) × tỷ giá USDC/VND đã khóa`; thuế mô phỏng = `round(thu nhập tính thuế × 10%)`; VND thực trả = `thu nhập tính thuế − thuế`. Phí và thuế chỉ được ghi nhận khi WithdrawalRecord trên chuỗi cùng ba sao kê `VND_PAYOUT`, `PLATFORM_FEE`, `TAX_WITHHELD` khớp.
-- Local mock khóa `1 USDC = 1 USD` và `1 USD = 25.000 VND`, nên tỷ giá hiệu dụng `1 USDC = 25.000 VND`. Đây là hai cặp tỷ giá khác nhau, dù số 25.000 trùng nhau trong mô phỏng.
-- Sau khi `VND_PAYOUT` được xác nhận, hệ thống phát hành chứng từ khấu trừ thuế qua MISA. Chứng từ ghi thu nhập **sau phí dịch vụ, trước thuế**, và thuế đã giữ từ khoản VND phải chi; nguồn tỷ giá ghi `LOCKED_PAYOUT_QUOTE`. Freelancer xem và tải PDF/XML ở *Thu nhập → Chứng từ thuế*. Nếu phát hành lỗi, hệ thống dừng lại và chờ người dùng bấm "Lập lại chứng từ".
-- Chứng từ đã phát hành theo công thức cũ không tự bị sửa khi cập nhật phần mềm. Trang chứng từ cảnh báo khi số thuế trên chứng từ không khớp với khoản chi cũ; muốn thay thế chứng từ cần một quy trình điều chỉnh riêng.
+Sàn khấu trừ thay theo cơ chế Nghị định 117/2025 (mô phỏng). USDC trong ví Freelancer **không** bị trừ; chứng từ chỉ ghi nhận số
+khấu trừ. Chứng từ được lập khi escrow đã release (hợp đồng `COMPLETED`), không chờ chi VND.
+
+Ví dụ (đúng số trên màn chứng từ, có golden test): 20 USD × 25.729,72 = **514.594 VND** doanh thu chịu thuế → TNCN 2% =
+**10.292 VND**, GTGT 5% = **25.730 VND**. Phí nền tảng 3% = 0,60 USD.
+
+## Trạng thái một giao dịch
+
+`CREATED` → `SIGNED` → `SUBMITTED` → `PENDING` → `CONFIRMED` → `FINALIZED`; ngoài ra `REVERTED`, `FAILED`, `REPLACED`, `UNKNOWN`.
+
+- Một bước tiền chỉ được ghi nhận khi receipt `status = 1` từ đúng hợp đồng và block đã `finalized`. Phản hồi HTTP thành công
+  không bao giờ được tính là xong.
+- `UNKNOWN` **không** có nghĩa là thất bại: gateway tra lại theo cùng idempotency key, không gửi lệnh mới.
+- `eth_getLogs` rỗng gần đầu chuỗi không được coi là "không có sự kiện"; luôn đối chiếu receipt và `getEscrow()`.
+- Release và refund loại trừ nhau; trạng thái kết thúc trên chuỗi là nguồn sự thật.
+
+## Theo dõi của Admin
+
+- Trang tài chính của hợp đồng hiện các chặng: ký quỹ, giải ngân trên chuỗi, chi VND, chứng từ thuế.
+- Báo cáo escrow bị kẹt (USDC bị blacklist, O-6): chỉ báo cáo, không có rút đặc quyền hay chuyển hướng tự động.
+- Gateway báo sức khỏe log scanner và đối chiếu với provider RPC thứ hai cùng mạng.
 
 ## Job cũ
 
-Các rail cũ (`SIMULATED`, `SOLANA_ESCROW`, `PARTNER_ESCROW_MOCK`) chỉ còn để đọc và xử lý Job đã tạo trước khi chuyển đổi. Không chuyển tiền đang dở của Job cũ sang luồng mới. Xem [runbook](CUTOVER_RUNBOOK.md).
-
-## Tên mốc trong tài liệu và step trong mã
-
-Tài liệu dùng tên mốc nghiệp vụ; chúng **không phải** giá trị enum. Danh sách step thật nằm ở `PaymentFlowService.STEPS`.
-
-| Mốc trong tài liệu | Step trong mã |
-| --- | --- |
-| Nộp USD / nhận USD | `USD_ORDER`, `USD_RECEIVED` |
-| USDC vào ví Client | `CLIENT_USDC` |
-| `ESCROW_FUNDED` | `ESCROW` ở trạng thái `CONFIRMED` |
-| Công việc được chấp nhận | `WORK_ACCEPTED` |
-| `USDC_RELEASED` | `USDC_RELEASE` |
-| `USDC_REFUNDED` | `USDC_REFUND` |
-| Rút USDC | `WITHDRAWAL` |
-| `VND_PAID` | `VND_PAYOUT` đã xác nhận (kèm `PLATFORM_FEE`; khấu trừ thuế ghi là `TAX_WITHHELD` trong sao kê) |
-| `USD_REFUNDED` | `USD_REFUND` |
+Job tạo trước khi chuyển sang Avalanche chỉ còn để đọc; Job mới luôn đi rail Avalanche.

@@ -1,0 +1,459 @@
+{
+  "label": "LOCAL_SIMULATION",
+  "tool": "phase-2/a2-local-stack",
+  "startedAt": "2026-11-21T19:49:39.532Z",
+  "steps": [
+    {
+      "step": "gateway",
+      "at": "2026-11-21T19:49:40.519Z",
+      "environment": "LOCAL_SIMULATION",
+      "chainId": 31337,
+      "escrow": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+      "token": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+      "tokenKind": "MOCK"
+    },
+    {
+      "step": "users registered",
+      "at": "2026-11-21T19:49:41.309Z",
+      "client": "a2-client-79dcbb09@example.test",
+      "freelancer": "a2-freelancer-b12d8f38@example.test"
+    },
+    {
+      "step": "A8 wallet link client",
+      "at": "2026-11-21T19:49:42.404Z",
+      "linked": "0x8741e5c52da1aae2a43a5e7d24e28311a32de074",
+      "replayOfUsedChallenge": "REFUSED"
+    },
+    {
+      "step": "A8 wallet link freelancer",
+      "at": "2026-11-21T19:49:42.682Z",
+      "linked": "0xbc37047b25171e3d777fb71a8ea0d99207be6f62",
+      "replayOfUsedChallenge": "REFUSED"
+    },
+    {
+      "step": "contract 1 on the Avalanche rail",
+      "at": "2026-11-21T19:49:43.128Z",
+      "jobId": "f963b665-9272-4070-aa9e-9195a2df2a3c",
+      "contractId": "fdab6a3a-f3e3-4f59-a2f2-1967cf6873d6",
+      "networkId": "avalanche-local",
+      "paymentNetworkIdInJob": "avalanche-local"
+    },
+    {
+      "step": "MockUSDC faucet to the client wallet (LOCAL only)",
+      "at": "2026-11-21T19:49:43.309Z",
+      "amountBaseUnits": "20000000"
+    },
+    {
+      "step": "fund applied",
+      "at": "2026-11-21T19:49:46.588Z",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "FUNDED",
+      "txHash": "0xb48da193f18e2aed71d25800a0f8e48f425588ca5b88cb7b3d499b2eeeb1efdc",
+      "contract": "ACTIVE",
+      "milestone": "FUNDED"
+    },
+    {
+      "step": "work submitted in the marketplace",
+      "at": "2026-11-21T19:49:46.763Z",
+      "submissionStatus": "SUBMITTED",
+      "jobStatus": "IN_PROGRESS"
+    },
+    {
+      "step": "submission anchored on chain",
+      "at": "2026-11-21T19:49:48.489Z",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "SUBMITTED",
+      "txHash": "0x35601eb78fa56ba8af0c37d09e14bcbe53aaa1c1884f9af73cf809cd165ab824"
+    },
+    {
+      "step": "release applied",
+      "at": "2026-11-21T19:49:50.502Z",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "RELEASED",
+      "txHash": "0x6376ad6a51e00a9b50d8139a91eb97cb8a18e44305f504c653f2bb2fff6c8b0b",
+      "contract": "COMPLETED",
+      "milestone": "RELEASED"
+    },
+    {
+      "step": "settlement notification to the freelancer",
+      "at": "2026-11-21T19:49:50.531Z",
+      "types": [
+        "RELEASE_CONFIRMED",
+        "FUNDING_CONFIRMED",
+        "JOB_ASSIGNED"
+      ]
+    },
+    {
+      "step": "payout requested (local mock partner)",
+      "at": "2026-11-21T19:49:50.964Z",
+      "outcome": "CREATED",
+      "status": "AWAITING_USER_TRANSFER",
+      "amountBaseUnits": "5000000",
+      "depositAddress": "0x00000000000000000000000000000000000c0ffe",
+      "partnerId": "local-mock",
+      "partnerSimulated": true,
+      "partnerReportedFee": null,
+      "taxTreatment": "SOLANA_RAIL_RULES_SIMULATED",
+      "before": "refused before release: REFUSED"
+    },
+    {
+      "step": "payout completed (simulated fiat)",
+      "at": "2026-11-21T19:49:53.305Z",
+      "states": [
+        "TRANSFER_SUBMITTED",
+        "FIAT_PAYOUT_CONFIRMED"
+      ],
+      "transferChainState": "FINALIZED",
+      "transferMatch": "MATCHED",
+      "transferConfirmedAt": "2026-11-21T19:49:53.263129070Z",
+      "fiatConfirmedAt": "2026-11-21T19:49:53.263872456Z",
+      "fiatReference": "SIMULATED-PAYOUT-766ef7e0-49d9-3c4d-b2d4-9965d73c8f81",
+      "depositBalance": "5000000",
+      "freelancerBalanceAfter": "0"
+    },
+    {
+      "step": "completed payout cannot be reused",
+      "at": "2026-11-21T19:49:53.352Z",
+      "transferReuse": "REFUSED",
+      "secondRequest": "EXISTING"
+    },
+    {
+      "step": "contract 2 on the Avalanche rail",
+      "at": "2026-11-21T19:49:53.621Z",
+      "jobId": "100781c1-7213-402b-b73c-05c698e0ec69",
+      "contractId": "d8aa020c-5b7a-4d0e-a8b0-e6437bbb5e8d",
+      "networkId": "avalanche-local",
+      "paymentNetworkIdInJob": "avalanche-local"
+    },
+    {
+      "step": "fund applied (contract 2)",
+      "at": "2026-11-21T19:49:56.423Z",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "FUNDED",
+      "txHash": "0xa68ac7740efbe9d7fd061b4bf4e31621cc932b298ad53f9fc8e4e7dea661c764"
+    },
+    {
+      "step": "P3-C4 stuck escrow reported",
+      "at": "2026-11-21T19:49:57.186Z",
+      "alerts": [
+        {
+          "code": "CLIENT_BLACKLISTED",
+          "address": "0x8741e5c52da1aae2a43a5e7d24e28311a32de074",
+          "blocks": [
+            "mutual-refund",
+            "resolve:refund",
+            "mutual-settle:refund"
+          ]
+        }
+      ],
+      "chainStatus": "FUNDED"
+    },
+    {
+      "step": "P3-C4 report cleared after the issuer lifted the control",
+      "at": "2026-11-21T19:49:58.184Z",
+      "alerts": []
+    },
+    {
+      "step": "F13 client signed",
+      "at": "2026-11-21T19:49:58.482Z",
+      "mutualRefund": {
+        "authorizationDeadline": 1795291198,
+        "typedDataDigest": "0x9342ca798dea4f9947d34f072ba8488efc6d5425e0580b612c56c81e042e6dd8",
+        "clientSigned": true,
+        "freelancerSigned": false
+      }
+    },
+    {
+      "step": "F13 freelancer signed",
+      "at": "2026-11-21T19:49:58.961Z",
+      "mutualRefund": {
+        "authorizationDeadline": 1795291198,
+        "typedDataDigest": "0x9342ca798dea4f9947d34f072ba8488efc6d5425e0580b612c56c81e042e6dd8",
+        "clientSigned": true,
+        "freelancerSigned": true
+      }
+    },
+    {
+      "step": "mutual refund applied",
+      "at": "2026-11-21T19:50:01.457Z",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "REFUNDED",
+      "txHash": "0xbfa2439885a422de86600d9d04a6fae179f6d58f40642cddebf8f5fae4c1047b",
+      "contract": "CANCELLED",
+      "milestone": "REFUNDED"
+    },
+    {
+      "step": "held signatures spent",
+      "at": "2026-11-21T19:50:01.508Z",
+      "mutualRefund": null
+    },
+    {
+      "step": "no payout for a refunded escrow",
+      "at": "2026-11-21T19:50:01.540Z",
+      "request": "REFUSED"
+    },
+    {
+      "step": "R12 RELEASE: contract on the Avalanche rail",
+      "at": "2026-11-21T19:50:02.037Z",
+      "jobId": "1b0486ba-130d-49be-b4cc-3776e7fd8437",
+      "contractId": "858fd87d-5974-467d-a723-f9ebd92900ce",
+      "networkId": "avalanche-local",
+      "paymentNetworkIdInJob": "avalanche-local"
+    },
+    {
+      "step": "R12 RELEASE: funded and submitted on chain",
+      "at": "2026-11-21T19:50:07.239Z"
+    },
+    {
+      "step": "R12 RELEASE: escrow Disputed on chain",
+      "at": "2026-11-21T19:50:09.233Z",
+      "disputeId": "c2483a71-4af8-4cf3-90ae-50bcf8e588f0",
+      "chainStatus": "DISPUTED"
+    },
+    {
+      "step": "R12 RELEASE: negative checks before the settlement",
+      "at": "2026-11-21T19:50:12.627Z",
+      "negatives": {
+        "noSignatureNoTransaction": "no transaction prepared",
+        "nonParty": "REFUSED: POST /api/v1/contracts/858fd87d-5974-467d-a723-f9ebd92900ce/avalanche/mutual-settle/signatures -> 400: {\"timestamp\":\"2026-11-21T19:50:09.560+00:00\",\"status\":100",
+        "wrongDigest": "REFUSED: POST /api/v1/contracts/858fd87d-5974-467d-a723-f9ebd92900ce/avalanche/mutual-settle/signatures -> 400: {\"timestamp\":\"2026-11-21T19:50:09.590+00:00\",\"status\":100",
+        "oneSignatureOnly": "no transaction prepared",
+        "mutualRefundWhileDisputed": "REFUSED: mutual-refund: nothing to send",
+        "forgedPartySignature": "REFUSED: cast send --json --private-key <redacted-key> --rpc-url http://localhost:8545 0xe7f1725e7734ce288f8367e1bb143e90bb3f0512 0xf6341c5f6df07a101e1e4b82997bd84e1ae35"
+      },
+      "chainStatusAfter": "DISPUTED"
+    },
+    {
+      "step": "R12 RELEASE: both parties signed",
+      "at": "2026-11-21T19:50:12.973Z",
+      "mutualSettlements": [
+        {
+          "releaseToFreelancer": true,
+          "authorizationDeadline": 1795291209,
+          "typedDataDigest": "0xd6487a5e5951722208e10a7631c942e4b1933eac0e924fd6f524c1bbcf4ab09a",
+          "clientSigned": true,
+          "freelancerSigned": true
+        }
+      ]
+    },
+    {
+      "step": "R12 RELEASE: settlement finalized",
+      "at": "2026-11-21T19:50:15.955Z",
+      "txHash": "0x64816f5a0e83f0dc5c22aaf2b339b6daf239e2524e091028e023730ddbee2ab4",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "RELEASED",
+      "contract": "COMPLETED",
+      "milestone": "RELEASED",
+      "disputeStatus": "RESOLVED_RELEASE",
+      "settleAgainWhenNotDisputed": "REFUSED: POST /api/v1/contracts/858fd87d-5974-467d-a723-f9ebd92900ce/avalanche/actions/mutual-settle/prepare -> 400: {\"timestamp\":\"2026-11-21T19:50:15.905+00:00\",\"status",
+      "heldSignaturesSpent": [],
+      "clientBalanceBaseUnits": "15000000",
+      "freelancerBalanceBaseUnits": "5000000"
+    },
+    {
+      "step": "R12 REFUND: contract on the Avalanche rail",
+      "at": "2026-11-21T19:50:16.515Z",
+      "jobId": "922f7dac-6ebe-4577-a4ba-feadb5752560",
+      "contractId": "0816f531-8632-4428-a928-993f281f9bef",
+      "networkId": "avalanche-local",
+      "paymentNetworkIdInJob": "avalanche-local"
+    },
+    {
+      "step": "R12 REFUND: funded and submitted on chain",
+      "at": "2026-11-21T19:50:22.286Z"
+    },
+    {
+      "step": "R12 REFUND: escrow Disputed on chain",
+      "at": "2026-11-21T19:50:24.543Z",
+      "disputeId": "043b8aa8-b624-4fec-9064-0a501254af71",
+      "chainStatus": "DISPUTED"
+    },
+    {
+      "step": "R12 REFUND: negative checks before the settlement",
+      "at": "2026-11-21T19:50:25.673Z",
+      "negatives": {
+        "noSignatureNoTransaction": "no transaction prepared",
+        "nonParty": "REFUSED: POST /api/v1/contracts/0816f531-8632-4428-a928-993f281f9bef/avalanche/mutual-settle/signatures -> 400: {\"timestamp\":\"2026-11-21T19:50:24.819+00:00\",\"status\":100",
+        "wrongDigest": "REFUSED: POST /api/v1/contracts/0816f531-8632-4428-a928-993f281f9bef/avalanche/mutual-settle/signatures -> 400: {\"timestamp\":\"2026-11-21T19:50:24.846+00:00\",\"status\":100",
+        "oneSignatureOnly": "no transaction prepared",
+        "mutualRefundWhileDisputed": "REFUSED: mutual-refund: nothing to send",
+        "forgedPartySignature": "REFUSED: cast send --json --private-key <redacted-key> --rpc-url http://localhost:8545 0xe7f1725e7734ce288f8367e1bb143e90bb3f0512 0xf6341c5f0dc4415cbdce42a58c053d3919476"
+      },
+      "chainStatusAfter": "DISPUTED"
+    },
+    {
+      "step": "R12 REFUND: both parties signed",
+      "at": "2026-11-21T19:50:25.921Z",
+      "mutualSettlements": [
+        {
+          "releaseToFreelancer": false,
+          "authorizationDeadline": 1795291224,
+          "typedDataDigest": "0x08c84e4cd46aba67a4b0559068994f5e01958621af371d2dc0caacff114ab99c",
+          "clientSigned": true,
+          "freelancerSigned": true
+        }
+      ]
+    },
+    {
+      "step": "R12 REFUND: settlement finalized",
+      "at": "2026-11-21T19:50:28.433Z",
+      "txHash": "0x5da8de883c67e0abbc94b39c42577bc8ee7fbf48bb1cc3a2f5196dfc1993d55f",
+      "states": [
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "REFUNDED",
+      "contract": "CANCELLED",
+      "milestone": "REFUNDED",
+      "disputeStatus": "RESOLVED_REFUND",
+      "settleAgainWhenNotDisputed": "REFUSED: POST /api/v1/contracts/0816f531-8632-4428-a928-993f281f9bef/avalanche/actions/mutual-settle/prepare -> 400: {\"timestamp\":\"2026-11-21T19:50:28.385+00:00\",\"status",
+      "heldSignaturesSpent": [],
+      "clientBalanceBaseUnits": "20000000",
+      "freelancerBalanceBaseUnits": "5000000"
+    },
+    {
+      "step": "ARBITER REFUND: contract on the Avalanche rail",
+      "at": "2026-11-21T19:50:28.718Z",
+      "jobId": "a9b7dafc-3e8c-4efd-a7d2-83f2474a95ea",
+      "contractId": "81120140-f5e0-49de-8768-37a081f85fbb",
+      "networkId": "avalanche-local",
+      "paymentNetworkIdInJob": "avalanche-local"
+    },
+    {
+      "step": "ARBITER REFUND: funded and submitted on chain",
+      "at": "2026-11-21T19:50:34.228Z"
+    },
+    {
+      "step": "ARBITER REFUND: escrow Disputed on chain",
+      "at": "2026-11-21T19:50:36.375Z",
+      "disputeId": "10b96ef1-1d01-4f22-9840-50165017f4b2",
+      "chainStatus": "DISPUTED"
+    },
+    {
+      "step": "ARBITER REFUND: administrator decision recorded, no money moved",
+      "at": "2026-11-21T19:50:36.587Z",
+      "status": "DECISION_PENDING_REFUND",
+      "negatives": {
+        "decisionBeforeClaim": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:36.408+00:00\",\"status\":4039,\"error\":\"Trạng thái ",
+        "partyCannotClaim": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/claim -> 403: {\"timestamp\":\"2026-11-21T19:50:36.418+00:00\",\"status\":2002,\"error\":\"Không có quyề",
+        "partyCannotDecide": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 403: {\"timestamp\":\"2026-11-21T19:50:36.427+00:00\",\"status\":2002,\"error\":\"Không có qu",
+        "arbiterBeforeDecision": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:36.473+00:00\",\"status\":1000",
+        "otherKeyAfterDecision": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:36.547+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "clientCannotArbitrate": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:36.600+00:00\",\"status\":1000",
+        "freelancerCannotArbitrate": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:36.615+00:00\",\"status\":1000",
+        "secondArbiterRun": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:38.982+00:00\",\"status\":1000",
+        "otherKeyAfterResolution": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:38.998+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "mutualSettleAfterResolution": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/mutual-settle/prepare -> 400: {\"timestamp\":\"2026-11-21T19:50:39.014+00:00\",\"status"
+      },
+      "chainStatus": "DISPUTED"
+    },
+    {
+      "step": "ARBITER REFUND: arbiter resolution finalized",
+      "at": "2026-11-21T19:50:39.016Z",
+      "txHash": "0xff41c2aa5f534a43f5cd85cd65d587153c859fd56161292ca7db45fb3da7f7ec",
+      "states": [
+        "SUBMITTED",
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "REFUNDED",
+      "contract": "CANCELLED",
+      "milestone": "REFUNDED",
+      "disputeStatus": "RESOLVED_REFUND",
+      "negatives": {
+        "decisionBeforeClaim": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:36.408+00:00\",\"status\":4039,\"error\":\"Trạng thái ",
+        "partyCannotClaim": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/claim -> 403: {\"timestamp\":\"2026-11-21T19:50:36.418+00:00\",\"status\":2002,\"error\":\"Không có quyề",
+        "partyCannotDecide": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 403: {\"timestamp\":\"2026-11-21T19:50:36.427+00:00\",\"status\":2002,\"error\":\"Không có qu",
+        "arbiterBeforeDecision": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:36.473+00:00\",\"status\":1000",
+        "otherKeyAfterDecision": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:36.547+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "clientCannotArbitrate": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:36.600+00:00\",\"status\":1000",
+        "freelancerCannotArbitrate": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:36.615+00:00\",\"status\":1000",
+        "secondArbiterRun": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:38.982+00:00\",\"status\":1000",
+        "otherKeyAfterResolution": "REFUSED: POST /api/v1/admin/disputes/10b96ef1-1d01-4f22-9840-50165017f4b2/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:38.998+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "mutualSettleAfterResolution": "REFUSED: POST /api/v1/contracts/81120140-f5e0-49de-8768-37a081f85fbb/avalanche/actions/mutual-settle/prepare -> 400: {\"timestamp\":\"2026-11-21T19:50:39.014+00:00\",\"status"
+      }
+    },
+    {
+      "step": "ARBITER RELEASE: contract on the Avalanche rail",
+      "at": "2026-11-21T19:50:39.157Z",
+      "jobId": "2fde79d0-53ed-4a1a-b1c4-9a6f38c25bc8",
+      "contractId": "9de437a6-52f7-4b28-a5db-3870a9daf854",
+      "networkId": "avalanche-local",
+      "paymentNetworkIdInJob": "avalanche-local"
+    },
+    {
+      "step": "ARBITER RELEASE: funded and submitted on chain",
+      "at": "2026-11-21T19:50:44.296Z"
+    },
+    {
+      "step": "ARBITER RELEASE: escrow Disputed on chain",
+      "at": "2026-11-21T19:50:46.206Z",
+      "disputeId": "89bcfa5a-261e-43a7-a33d-23e9a3b4b653",
+      "chainStatus": "DISPUTED"
+    },
+    {
+      "step": "ARBITER RELEASE: administrator decision recorded, no money moved",
+      "at": "2026-11-21T19:50:46.412Z",
+      "status": "DECISION_PENDING_RELEASE",
+      "negatives": {
+        "decisionBeforeClaim": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:46.225+00:00\",\"status\":4039,\"error\":\"Trạng thái ",
+        "partyCannotClaim": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/claim -> 403: {\"timestamp\":\"2026-11-21T19:50:46.235+00:00\",\"status\":2002,\"error\":\"Không có quyề",
+        "partyCannotDecide": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 403: {\"timestamp\":\"2026-11-21T19:50:46.253+00:00\",\"status\":2002,\"error\":\"Không có qu",
+        "arbiterBeforeDecision": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:46.298+00:00\",\"status\":1000",
+        "otherKeyAfterDecision": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:46.373+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "clientCannotArbitrate": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:46.424+00:00\",\"status\":1000",
+        "freelancerCannotArbitrate": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:46.435+00:00\",\"status\":1000",
+        "secondArbiterRun": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:48.741+00:00\",\"status\":1000",
+        "otherKeyAfterResolution": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:48.756+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "mutualSettleAfterResolution": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/mutual-settle/prepare -> 400: {\"timestamp\":\"2026-11-21T19:50:48.769+00:00\",\"status"
+      },
+      "chainStatus": "DISPUTED"
+    },
+    {
+      "step": "ARBITER RELEASE: arbiter resolution finalized",
+      "at": "2026-11-21T19:50:48.770Z",
+      "txHash": "0xa90488d1042324266595116e4327331335eb6534330bc0b4f6d93a3adae315f7",
+      "states": [
+        "SUBMITTED",
+        "CONFIRMED",
+        "FINALIZED"
+      ],
+      "chainStatus": "RELEASED",
+      "contract": "COMPLETED",
+      "milestone": "RELEASED",
+      "disputeStatus": "RESOLVED_RELEASE",
+      "negatives": {
+        "decisionBeforeClaim": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:46.225+00:00\",\"status\":4039,\"error\":\"Trạng thái ",
+        "partyCannotClaim": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/claim -> 403: {\"timestamp\":\"2026-11-21T19:50:46.235+00:00\",\"status\":2002,\"error\":\"Không có quyề",
+        "partyCannotDecide": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 403: {\"timestamp\":\"2026-11-21T19:50:46.253+00:00\",\"status\":2002,\"error\":\"Không có qu",
+        "arbiterBeforeDecision": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:46.298+00:00\",\"status\":1000",
+        "otherKeyAfterDecision": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:46.373+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "clientCannotArbitrate": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:46.424+00:00\",\"status\":1000",
+        "freelancerCannotArbitrate": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:46.435+00:00\",\"status\":1000",
+        "secondArbiterRun": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/resolve/execute -> 400: {\"timestamp\":\"2026-11-21T19:50:48.741+00:00\",\"status\":1000",
+        "otherKeyAfterResolution": "REFUSED: POST /api/v1/admin/disputes/89bcfa5a-261e-43a7-a33d-23e9a3b4b653/resolve -> 409: {\"timestamp\":\"2026-11-21T19:50:48.756+00:00\",\"status\":4040,\"error\":\"Tranh chấp ",
+        "mutualSettleAfterResolution": "REFUSED: POST /api/v1/contracts/9de437a6-52f7-4b28-a5db-3870a9daf854/avalanche/actions/mutual-settle/prepare -> 400: {\"timestamp\":\"2026-11-21T19:50:48.769+00:00\",\"status"
+      }
+    }
+  ],
+  "result": "PASS",
+  "finishedAt": "2026-11-21T19:50:48.770Z"
+}

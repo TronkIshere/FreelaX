@@ -52,6 +52,10 @@ public final class ManifestVerifier {
         if (!"USDC".equals(symbol)) {
             throw new EnvironmentGuardException(EnvironmentErrorDefinitions.ASSET_SYMBOL);
         }
+        if ("2".equals(m.contractVersion())) {
+            // R14: a manifest claiming escrow v2 must point at a contract that answers the v2-only view (fails closed otherwise)
+            call(client, m.escrow(), "defaultFallbackArbiter()");
+        }
         return new VerifiedDeployment(m);
     }
 

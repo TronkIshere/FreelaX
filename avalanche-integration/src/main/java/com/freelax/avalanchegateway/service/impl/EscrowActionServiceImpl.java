@@ -121,17 +121,39 @@ public class EscrowActionServiceImpl implements EscrowActionService {
     private PreparedActionResponse prepareFund(String id, ActionRequest r) {
         SignerRegistry signers = authorizationSigners();
         String token = deployment.require().manifest().token();
+        boolean v2 = contractVersion() == 2;
         FundTerms terms = new FundTerms(id, address(r.client()), address(r.freelancer()), token,
                 new BigInteger(required(r.amount(), "amount")), required(r.fundingExpiresAt(), "fundingExpiresAt"),
                 required(r.deliveryDueAt(), "deliveryDueAt"), required(r.reviewWindowHours(), "reviewWindowHours"),
-                required(r.maxRevisions(), "maxRevisions"), Boolean.TRUE.equals(r.highValueGrace()), reader().defaultArbiter());
+                required(r.maxRevisions(), "maxRevisions"), Boolean.TRUE.equals(r.highValueGrace()), reader().defaultArbiter(),
+                v2 ? reader().defaultFallbackArbiter() : null, v2 ? bytes32(r.termsHash(), "termsHash") : null);
         long deadline = authorizationDeadline();
         String typedData = authorizations().fundTypedData(terms, 0, deadline);
-        Signature signature = EscrowAuthorizations.sign(signers.get(SignerRole.AUTHORIZATION), typedData);
+        byte[] authorization = signatureBytes(EscrowAuthorizations.sign(signers.get(SignerRole.AUTHORIZATION), typedData));
         String escrow = escrowAddress();
-        return response("fund", id, List.of(
+        if (v2 && r.permitSignature() != null) {
+            // R14 item 4: one transaction, no approval. The client is the sender, so no client EIP-712 signature is needed.
+            byte[] permit = Numeric.hexStringToByteArray(r.permitSignature());
+            if (permit.length != 65) {
+                throw new ApiException(AvalancheErrorDefinitions.INVALID_REQUEST, "permitSignature must be 65 bytes");
+            }
+            int v = permit[64] & 0xff;
+            return response("fund", id, List.of(transaction("fundWithPermit", escrow, EscrowCalls.fundWithPermit(terms, deadline,
+                    authorization, new byte[0], required(r.permitDeadline(), "permitDeadline"), v < 27 ? v + 27 : v,
+                    java.util.Arrays.copyOfRange(permit, 0, 32), java.util.Arrays.copyOfRange(permit, 32, 64)))), deadline);
+        }
+        List<PreparedTx> transactions = List.of(
                 transaction("approve", token, EscrowCalls.erc20Approve(escrow, terms.amount())),
-                transaction("fund", escrow, EscrowCalls.fund(terms, deadline, signatureBytes(signature)))), deadline);
+                transaction("fund", escrow, EscrowCalls.fund(terms, deadline, authorization)));
+        if (!v2) {
+            return response("fund", id, transactions, deadline);
+        }
+        // v2: also offer the EIP-2612 permit the client may sign instead of sending the approval (deadline = this authorization's).
+        EscrowReader reader = reader();
+        String permitData = EscrowAuthorizations.permitTypedData(environment.chainId(), token, reader.tokenString(token, "name()"),
+                reader.tokenString(token, "version()"), terms.client(), escrow, terms.amount(), reader.permitNonce(token, terms.client()),
+                deadline);
+        return typedDataResponse("fund", id, transactions, deadline, permitData);
     }
 
     private PreparedActionResponse prepareSubmit(String id, ActionRequest r) {
@@ -358,7 +380,12 @@ public class EscrowActionServiceImpl implements EscrowActionService {
     }
 
     private EscrowAuthorizations authorizations() {
-        return new EscrowAuthorizations(environment.chainId(), escrowAddress());
+        return new EscrowAuthorizations(environment.chainId(), escrowAddress(), contractVersion());
+    }
+
+    /** From the deployment manifest: "2" is FreelaXEscrowV2; a missing or "1" value is the v1 escrow. */
+    private int contractVersion() {
+        return "2".equals(deployment.require().manifest().contractVersion()) ? 2 : 1;
     }
 
     private SignerRegistry authorizationSigners() {

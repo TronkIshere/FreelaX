@@ -8,18 +8,31 @@ FreelaX là marketplace hai phía cho **Client** (thuê việc) và **Freelancer
 USD của Client → USDC trong ví Client → Escrow trên Avalanche C-Chain → USDC trong ví Freelancer → VND + chứng từ thuế
 ```
 
-## Ba điểm khác biệt
+## Đang chạy trên Avalanche Fuji
 
-1. **Tự giải ngân, không ai chặn được.** Hết hạn duyệt 72 giờ mà Client im lặng, **bất kỳ ai** cũng gọi được `release()` và USDC đi thẳng vào ví Freelancer. Kể cả khi hợp đồng bị tạm dừng, tiền đến hạn vẫn giải ngân được. ([`release`](avalanche-contracts/src/FreelaXEscrow.sol#L209))
+Hợp đồng escrow của FreelaX đang chạy công khai trên **Avalanche Fuji**, mã nguồn đã được xác minh trên Snowtrace: ai cũng đọc được đúng luật đang giữ tiền và tự kiểm từng giao dịch, không cần tin nền tảng.
+
+| Mạng | Hợp đồng escrow | Token |
+| --- | --- | --- |
+| **Avalanche Fuji** (43113) | [`0x8Ce84118…3C0Cc4Ae81`](https://testnet.snowtrace.io/address/0x8Ce84118F145183E7F1076626438393C0Cc4Ae81/contract/43113/code?chainid=43113) · *Verified (Exact Match)* | USDC của Circle |
+| **Local** (Anvil, 31337) | Cùng mã hợp đồng, dựng toàn bộ ứng dụng bằng một lệnh | MockUSDC |
+
+Bản trên Fuji do chính chủ dự án ký triển khai bằng keystore; backend không giữ khóa nào chuyển được tiền ([giao dịch triển khai và cấu hình đọc lại trên chuỗi](docs/avalanche-migration/phase-3/evidence/FUJI-OBS-escrow-v2-deployment-20261122.md)).
+
+## Điểm khác biệt
+
+1. **Tự giải ngân, không ai chặn được.** Hết hạn duyệt 72 giờ mà Client im lặng, **bất kỳ ai** cũng gọi được `release()` và USDC đi thẳng vào ví Freelancer. Kể cả khi hợp đồng bị tạm dừng, tiền đến hạn vẫn giải ngân được. ([`release`](avalanche-contracts/src/FreelaXEscrowV2.sol#L252))
 2. **Nền tảng không chạm được vào tiền.** Escrow là hợp đồng bất biến, không có hàm rút tiền đặc quyền. Backend chỉ ký điều khoản bằng EIP-712; admin, pauser, backend signer đều không chuyển được USDC đang ký quỹ.
-3. **Mỗi bước tiền đều có bằng chứng độc lập.** Receipt và event trên chuỗi ở mức `finalized`, sao kê đối tác, chứng từ thuế. Một phản hồi HTTP thành công không bao giờ được tính là đã xong.
+3. **Điều khoản nằm trên chuỗi, không nằm trong database.** Fingerprint của bản điều khoản hai bên đã đồng ý được ký vào lệnh nạp và lưu trong escrow (`termsHash`). Khi tranh chấp, bằng chứng bàn giao (hash của chính nội dung tệp) được so với đúng bản đó, không phải bản nền tảng có thể sửa.
+4. **Tranh chấp không kẹt tiền vô thời hạn.** Quá 14 ngày mà arbiter chưa quyết thì arbiter dự phòng, được cố định ngay lúc nạp, có quyền quyết. Không ai gán lại được arbiter; hai bên vẫn có thể tự thỏa thuận bằng hai chữ ký. ([`resolveDispute`](avalanche-contracts/src/FreelaXEscrowV2.sol#L269))
+5. **Mỗi bước tiền đều có bằng chứng độc lập.** Receipt và event trên chuỗi ở mức `finalized`, sao kê đối tác, chứng từ thuế. Một phản hồi HTTP thành công không bao giờ được tính là đã xong.
 
 ## Avalanche được tận dụng thế nào
 
 | Điểm | Cách FreelaX dùng |
 | --- | --- |
-| **Hợp đồng giữ tiền, luật nằm trên chuỗi** | [`FreelaXEscrow.sol`](avalanche-contracts/src/FreelaXEscrow.sol) thi hành toàn bộ luật escrow: nạp, gia hạn, bàn giao, yêu cầu sửa, tranh chấp, giải ngân, phán quyết, hoàn tiền. Mọi hạn chót và bộ đếm đều kiểm bằng `block.timestamp` trên chuỗi |
-| **EIP-712 thay cho đồng ký** | Backend ký điều khoản có cấu trúc (`FundAuthorization`, `SubmitAuthorization`, `RevisionAuthorization`) gắn chain id, địa chỉ hợp đồng, escrowId, nonce và deadline, nên **không replay được** sang escrow, chain hay hợp đồng khác. Freelancer không thể tự khởi động đồng hồ duyệt bằng bằng chứng mà marketplace chưa ghi nhận |
+| **Hợp đồng giữ tiền, luật nằm trên chuỗi** | [Hợp đồng escrow](avalanche-contracts/src/FreelaXEscrowV2.sol) thi hành toàn bộ luật escrow: nạp, gia hạn, bàn giao, yêu cầu sửa, tranh chấp có hạn chót, giải ngân, phán quyết, hoàn tiền. Mọi hạn chót và bộ đếm đều kiểm bằng `block.timestamp` trên chuỗi. |
+| **EIP-712 thay cho đồng ký** | Backend ký điều khoản có cấu trúc (`FundAuthorization` kèm `termsHash`, `SubmitAuthorization`, `RevisionAuthorization`) gắn chain id, địa chỉ hợp đồng, escrowId, nonce và deadline, nên **không replay được** sang escrow, chain hay hợp đồng khác. Freelancer không thể tự khởi động đồng hồ duyệt bằng bằng chứng mà marketplace chưa ghi nhận |
 | **Hai bên tự thỏa thuận, không cần nền tảng** | Hoàn tiền (`mutualRefund`) và giải quyết tranh chấp (`mutualSettleDispute`) chỉ cần chữ ký EIP-712 của **cả Client và Freelancer**; ai cũng nộp được giao dịch |
 | **Tách vai trò khóa** | Authorization signer, arbiter, relayer, pauser, admin là các khóa riêng; không vai trò nào vừa ký điều khoản vừa chuyển được tiền. Arbiter được snapshot lúc nạp, không ai gán lại được |
 | **Finality nhanh, xác nhận theo `finalized`** | Một bước tiền chỉ được ghi nhận khi block đã `finalized`. Giao dịch tự ký trên Fuji: có receipt sau khoảng **3,6 giây**, `finalized` sau **8,5–12,2 giây** ([đo đạc](docs/avalanche-migration/phase-1/evidence/live/FUJI-OBS-e1-human-signed-run-20261105.md)) |
@@ -29,26 +42,25 @@ USD của Client → USDC trong ví Client → Escrow trên Avalanche C-Chain �
 | **Hệ sinh thái EVM** | Solidity + OpenZeppelin v5.7 (`AccessControl`, `ReentrancyGuard`, `EIP712`, `SafeERC20`), Foundry 1.8.7 (fuzz, invariant), Slither, web3j 6.1.0, MetaMask qua EIP-1193 |
 | **An toàn mạng** | Chỉ chấp nhận chain **31337** (Anvil) và **43113** (Fuji); Mainnet và chain lạ bị từ chối ngay khi khởi động |
 
-**Chuyển từ Solana sang Avalanche.** FreelaX ban đầu chạy trên Solana (Anchor/Rust) và đã chuyển hoàn toàn sang C-Chain: bỏ codec Borsh/Anchor tự viết, thay admin key "làm mọi thứ" bằng 5 vai trò tách khóa, thay việc backend ký auto-claim bằng `release()` permissionless, thay polling account state bằng event log. Chi tiết: [so sánh Solana và Avalanche](docs/avalanche-migration/02-solana-vs-avalanche.md).
-
-**Sẵn sàng cho Fuji theo thiết kế bảo mật.** Script triển khai có chain guard, ghi manifest, và hướng dẫn xác minh trên Snowtrace ([deployments](avalanche-contracts/deployments/README.md)). Việc triển khai lên Fuji được thiết kế để **con người ký** bằng keystore hoặc ví phần cứng: backend không bao giờ giữ khóa Fuji, và gateway tự kiểm code, token, decimals của manifest trước khi chấp nhận.
+**Triển khai do con người ký.** Script triển khai có chain guard (từ chối Mainnet và chain lạ), ghi manifest và được xác minh trên Snowtrace ([quy trình](docs/avalanche-migration/phase-3/fuji-v2-deployment.md)). Trên Fuji, backend chỉ giữ đúng một khóa ký điều khoản do chủ dự án tạo, khóa này không chuyển được tiền; gateway tự kiểm code, token và decimals của manifest trước khi chấp nhận.
 
 ## Chức năng
 
 | Nhóm | Đã có |
 | --- | --- |
-| Tài khoản | Đăng ký/đăng nhập Client hoặc Freelancer; Admin cấp riêng; profile, kỹ năng, portfolio, hồ sơ công khai; liên kết ví EVM (EIP-1193, ví trình duyệt) với tài khoản |
-| Job và hợp đồng | Job có sản phẩm bàn giao, tiêu chí nghiệm thu, hạn, số lần sửa; tìm việc và ứng tuyển; hai bên xác nhận cùng một bản điều khoản (fingerprint) trước khi giao việc |
-| Ký quỹ | Client nộp USD → đối tác mô phỏng xác nhận → USDC mô phỏng vào ví Client → Client ký nạp escrow của Job trên Avalanche; công việc chỉ mở khi escrow đã có tiền |
-| Làm việc và nghiệm thu | Bàn giao có bằng chứng và phiên bản; Client **Duyệt / Yêu cầu chỉnh sửa / Mở tranh chấp**, kèm **đồng hồ đếm ngược**; hết 72 giờ không quyết định thì tự duyệt; gia hạn bàn giao một lần ≤ 7 ngày |
-| Tranh chấp | Mở tranh chấp sẽ khóa escrow; hai bên có thể thỏa thuận chia (`mutualSettleDispute`), hoặc Admin/arbiter quyết định: release cho Freelancer hoặc hoàn tiền cho Client |
-| Chi trả và hoàn tiền | Freelancer ký rút USDC → đối tác chi VND sau khi trừ phí 3% và khấu trừ thuế 10% trên phần còn lại (100 USD → 2.182.500 VND); hủy trước release thì hoàn đủ USD cho Client, phí 0 |
-| Chứng từ thuế | Sau khi chi VND, MISA (mô phỏng) phát hành chứng từ khấu trừ thuế; Freelancer tải PDF/XML |
-| Quản trị | Đối soát các ranh giới tiền; bảng "Tiền đang ở đâu" tách theo USD/USDC/VND; quyết định Admin có audit; hủy hợp đồng quá hạn ký quỹ |
-| Độ tin cậy | Mỗi bước tiền có idempotency key; trạng thái `UNKNOWN` thì tra cứu lại, không gửi lệnh mới; hồi phục khi đối tác, RPC hoặc node chain sập mà không chi trùng; Flyway quản lý schema |
+| Tài khoản | Đăng ký Client hoặc Freelancer; Admin cấp riêng; profile, kỹ năng, portfolio, hồ sơ công khai; **liên kết ví EVM** bằng chữ ký EIP-191 |
+| Job và hợp đồng | Job có sản phẩm bàn giao, tiêu chí nghiệm thu, hạn, số lần sửa; tìm việc, ứng tuyển; hai bên xác nhận **cùng một bản điều khoản** (fingerprint SHA-256), fingerprint này được **neo lên chuỗi** khi nạp; giao diện cho biết hash trên chuỗi có khớp bản đã chấp nhận không |
+| Ký quỹ | Client nạp bằng MetaMask với **một chữ ký permit** (hoặc `approve` + `fund`); công việc chỉ mở khi escrow đã có tiền trên chuỗi; hash điều khoản trên chuỗi khác bản đã chấp nhận thì không được ghi nhận |
+| Bàn giao và nghiệm thu | Bàn giao có bằng chứng và phiên bản; **tệp bằng chứng lưu theo SHA-256 của chính nội dung** (PDF, ảnh, ZIP, văn bản ≤ 5 MB), hash nằm trong `evidenceHash` trên chuỗi, hai bên tải về và kiểm lại hash; Client **giải ngân / yêu cầu sửa (tối đa 2) / mở tranh chấp** với đồng hồ đếm ngược; gia hạn một lần ≤ 7 ngày, Client duyệt trên chuỗi |
+| Tranh chấp | Mở tranh chấp khóa escrow; arbiter quyết định, hoặc hai bên tự thỏa thuận bằng hai chữ ký; **quá 14 ngày** thì arbiter dự phòng cũng được quyết |
+| Chi trả VND | **Non-custodial**: Freelancer tự ký chuyển USDC tới đối tác off-ramp; gateway chứng minh giao dịch từ receipt (đúng token, đúng một log `Transfer`) rồi mới hỏi trạng thái chi VND; tiến trình tự cập nhật |
+| Chứng từ thuế | Khi escrow được giải ngân, tự lập chứng từ khấu trừ **TNCN 2% + GTGT 5%** theo cơ chế của Nghị định 117/2025, tải PDF/XML |
+| Quản trị | Trang tài chính của hợp đồng theo từng chặng (ký quỹ, giải ngân trên chuỗi, chi VND, chứng từ thuế); báo cáo escrow bị kẹt; quyết định Admin có audit |
+| Vận hành | Cảnh báo cho người vận hành (bật bằng cờ): giao dịch treo quá ngưỡng, log scanner tụt hoặc lỗi, hai provider RPC lệch đầu chuỗi; xem tại `GET /api/v1/avalanche/alerts` |
+| Độ tin cậy | Idempotency key cho mỗi bước tiền; 10 trạng thái giao dịch; `UNKNOWN` thì tra cứu lại, không gửi lệnh mới; chịu được sự cố RPC, node, đối tác, DB mà không chi trùng |
 | Khác | Finance, Activity, thông báo, đánh giá hai chiều và reputation |
 
-Đã kiểm chứng bằng unit/integration test, E2E trên Anvil và Docker Compose (drive, browser, outage) (release, hoàn tiền, tranh chấp, hết hạn review, sự cố) và browser test với tài khoản mới đăng ký. Kết quả Avalanche: [PROJECT_STATUS](docs/avalanche-migration/PROJECT_STATUS.md); chi tiết nghiệp vụ cũ ở [VERIFICATION](docs/business/VERIFICATION.md).
+Đã kiểm chứng bằng unit/integration test, E2E trên Anvil và Docker Compose (drive, browser, outage) (release, hoàn tiền, tranh chấp, hết hạn review, sự cố) và browser test với tài khoản mới đăng ký. Kết quả Avalanche: [PROJECT_STATUS](docs/avalanche-migration/PROJECT_STATUS.md).
 
 ## Giao diện
 
@@ -95,7 +107,7 @@ Bốn thẻ trên cùng giải thích luồng tiền bằng ngôn ngữ người
 
 ![Hồ sơ chứng từ: thu nhập chịu thuế, TNCN 2%, GTGT 5% và nút tải PDF/XML](pics/05-chung-tu-thue.png)
 
-Sau khi đối tác chi VND, MISA (mô phỏng) phát hành chứng từ khấu trừ thuế cho Job:
+Khi escrow được giải ngân, MISA (mô phỏng) phát hành chứng từ khấu trừ thuế cho Job:
 
 - **Thu nhập chịu thuế** quy đổi sang VND, **TNCN đã khấu trừ (2%)** và **GTGT khấu trừ thay (5%)**, theo cơ chế sàn khấu trừ thay của Nghị định 117/2025. USDC Freelancer đã nhận trong ví **không bị trừ**.
 - **Tiền công, phí và thuế:** giá trị công việc, tỷ giá USD/VND kèm nguồn và thời điểm quan sát, ngày phát hành, ngày gửi cơ quan thuế, lần đồng bộ gần nhất.
@@ -104,13 +116,10 @@ Sau khi đối tác chi VND, MISA (mô phỏng) phát hành chứng từ khấu 
 ## Đọc tài liệu theo thứ tự
 
 1. [Nghiệp vụ hệ thống](docs/business/README.md): sản phẩm làm gì, ai làm gì, quy tắc đã chốt.
-2. [Luồng tiền](docs/business/PAYMENT_FLOW.md): tiền nằm ở đâu, bằng chứng nào, đối soát ra sao, ví dụ 100 USD.
-3. [Phạm vi mô phỏng](docs/SIMULATION_SCOPE.md) và [ADR 0001: chuyển Solana sang Avalanche](docs/adr/0001-solana-to-avalanche-migration.md): quyết định và ràng buộc.
+2. [Luồng tiền](docs/business/PAYMENT_FLOW.md): tiền nằm ở đâu, bằng chứng nào, phí và thuế, ví dụ 20 USD.
+3. [Phạm vi mô phỏng](docs/SIMULATION_SCOPE.md): môi trường được hỗ trợ và ràng buộc.
 4. [Avalanche migration](docs/avalanche-migration/README.md), trạng thái trong [PROJECT_STATUS](docs/avalanche-migration/PROJECT_STATUS.md), cách chạy local trong [local-runbook](docs/avalanche-migration/phase-2/local-runbook.md).
-5. [Điều khoản local](docs/business/UNIFIED_FLOW_LOCAL_TERMS.md) và [Guide trình diễn trên trình duyệt](docs/business/BROWSER_DEMO_GUIDE.md).
-6. [Kiểm chứng](docs/business/VERIFICATION.md), [Checklist](docs/business/PAYMENT_FLOW_REBUILD_CHECKLIST.md), [Runbook chuyển đổi](docs/business/CUTOVER_RUNBOOK.md).
-
-Một số tài liệu trong `docs/business/` (ví dụ `SOLANA_ARCHITECTURE.md`) mô tả luồng Solana cũ và chỉ còn giá trị lịch sử; mã tương ứng nằm ở nhánh `solana`. Thư mục `docs/business/archive/` và `docs/ui/` chỉ giữ biên bản lịch sử.
+5. [Triển khai trên Fuji](docs/avalanche-migration/phase-3/fuji-v2-deployment.md) và [bằng chứng triển khai](docs/avalanche-migration/phase-3/evidence/FUJI-OBS-escrow-v2-deployment-20261122.md).
 
 ## Kiến trúc nhanh
 
@@ -141,11 +150,12 @@ Hợp đồng on-chain quyết định **tiền, trạng thái escrow, hạn, b�
 
 | Phần | Kết quả |
 | --- | --- |
-| Hợp đồng (Foundry: unit, fuzz, invariant) | 77 pass |
-| Avalanche Gateway (Testcontainers + Anvil thật) | 122 test, 0 lỗi |
-| Marketplace / Payment / MISA | 466 / 72 / 24 |
-| Frontend (Vitest) | 32 file, 899 test |
-| Toàn stack Docker Compose | Kịch bản `drive` (45 bước), `browser` (15 bước), `outage` (9 bước: sập gateway, RPC, chain, backend, DB): **PASS** ([evidence](docs/avalanche-migration/phase-2/evidence/compose-avalanche-20261112/)) |
+| Hợp đồng (Foundry: unit, fuzz, invariant) | 98 pass (gồm termsHash, hạn tranh chấp, arbiter dự phòng, permit, front-run permit, invariant "tranh chấp quá hạn luôn có lối ra") |
+| Avalanche Gateway (Testcontainers + Anvil thật) | 132 test, 0 lỗi, 3 test tùy chọn bỏ qua |
+| Marketplace / Payment / MISA | 472 / 72 / 26 |
+| Frontend (Vitest) | 33 file, 903 test |
+| Toàn stack Docker Compose | Kịch bản `drive`: **PASS** 2026-11-22 ([evidence](docs/avalanche-migration/phase-2/evidence/compose-avalanche-20261122-v2/)); `browser` (15 bước) và `outage` (9 bước: sập gateway, RPC, chain, backend, DB): **PASS** 2026-11-12 ([evidence](docs/avalanche-migration/phase-2/evidence/compose-avalanche-20261112/)) |
+| Avalanche Fuji | Triển khai, xác minh mã nguồn trên Snowtrace và đọc lại cấu hình trên chuỗi: **xong** ([bằng chứng](docs/avalanche-migration/phase-3/evidence/FUJI-OBS-escrow-v2-deployment-20261122.md)) |
 | MetaMask thật | Liên kết ví, nạp escrow, giải ngân, theo dõi tới `finalized`: **PASS** ([evidence](docs/avalanche-migration/phase-2/evidence/LOCAL_SIMULATION-b7-metamask-20261120.json)) |
 | Phân tích tĩnh | Slither, kết quả đã phân loại ([output](docs/avalanche-migration/phase-2/evidence/slither-escrow-2026-11-03.txt)) |
 
@@ -155,7 +165,7 @@ Hợp đồng on-chain quyết định **tiền, trạng thái escrow, hạn, b�
 
 ### 1. Đọc gì trước
 
-README này → [`FreelaXEscrow.sol`](avalanche-contracts/src/FreelaXEscrow.sol) (luật escrow) → [Luồng tiền](docs/business/PAYMENT_FLOW.md) → [Kiến trúc đích](docs/avalanche-migration/03-target-architecture.md).
+README này → [hợp đồng escrow](avalanche-contracts/src/FreelaXEscrowV2.sol) (luật escrow, [bản trên Snowtrace](https://testnet.snowtrace.io/address/0x8Ce84118F145183E7F1076626438393C0Cc4Ae81/contract/43113/code?chainid=43113)) → [Luồng tiền](docs/business/PAYMENT_FLOW.md) → [Kiến trúc đích](docs/avalanche-migration/03-target-architecture.md).
 
 ### 2. Khởi chạy bằng một lệnh
 
@@ -212,8 +222,8 @@ Lệnh thứ nhất cấp 100 coin gốc của chain local, lệnh thứ hai c�
 | 1 | Client | *Đăng công việc*: ngân sách nhỏ (ví dụ 5 USD), hạn bàn giao ít nhất 24 giờ, một sản phẩm và một tiêu chí nghiệm thu | Job hiện điều khoản và thời hạn duyệt |
 | 2 | Freelancer | Mở Job, tick đồng ý điều khoản, **Ứng tuyển** | |
 | 3 | Client | Mở danh sách ứng tuyển, **Chọn Freelancer** và xác nhận | Hai bên đã đồng ý cùng một bản điều khoản; hợp đồng được tạo trên rail Avalanche |
-| 4 | Client | Trong panel Avalanche, bấm **Nạp tiền ký quỹ**, duyệt `approve` rồi `fund` trong MetaMask | Giao dịch đi qua *Đã gửi* → *Đã vào khối* → **Đã chốt**; trạng thái trên chuỗi **Đã nạp tiền** |
-| 5 | Freelancer | **Gửi bàn giao** (tóm tắt và URL HTTPS làm bằng chứng), rồi **Ghi nhận bàn giao** bằng MetaMask | **Đã bàn giao, chờ nghiệm thu**, đồng hồ 72 giờ chạy trên chuỗi |
+| 4 | Client | Trong panel Avalanche, bấm **Nạp tiền ký quỹ**: ký **một permit** trong MetaMask rồi xác nhận một giao dịch `fundWithPermit` | Giao dịch đi qua *Đã gửi* → *Đã vào khối* → **Đã chốt**; trạng thái trên chuỗi **Đã nạp tiền** |
+| 5 | Freelancer | **Gửi bàn giao** (tóm tắt, URL HTTPS và tùy chọn một tệp bằng chứng), rồi **Ghi nhận bàn giao** bằng MetaMask | **Đã bàn giao, chờ nghiệm thu**, đồng hồ 72 giờ chạy trên chuỗi |
 | 6 | Client | Bấm **Giải ngân** trong MetaMask | **Đã giải ngân cho Freelancer**: USDC nằm trong ví của Freelancer |
 | 7 | Freelancer | Trang *Thu nhập* → **Yêu cầu chi trả**, ký chuyển USDC tới đối tác | Tiến trình tự cập nhật tới khi đối tác xác nhận chi VND |
 | 8 | Freelancer | *Thu nhập* → *Chứng từ thuế* | Chứng từ khấu trừ **TNCN 2% + GTGT 5%**; **Tải PDF / XML** |
@@ -242,15 +252,18 @@ bash docs/avalanche-migration/phase-2/compose-avalanche/start-dev.sh drive.mjs o
 
 | Hạng mục | Hướng phát triển |
 | --- | --- |
-| Fuji công khai | Triển khai escrow lên Fuji do con người ký, xác minh mã nguồn trên Snowtrace |
-| Trải nghiệm ví | Nạp bằng một chữ ký với EIP-2612 `permit` (USDC của Circle đã hỗ trợ); relayer trả gas cho người dùng |
-| Sản phẩm | Nhiều milestone trong một Job (hợp đồng đã tách escrow theo milestone); chat làm bằng chứng tranh chấp; tối ưu mobile |
-| Vận hành | Cảnh báo cho giao dịch `UNKNOWN` kéo dài; báo cáo đối soát định kỳ |
+| Fuji | Chạy trọn một Job qua ứng dụng web trên Fuji với MetaMask và USDC test của Circle; audit độc lập hợp đồng escrow trước khi dùng rộng |
+| Trải nghiệm ví | Relayer trả gas cho người dùng (hợp đồng đã cho phép nộp `fundWithPermit` bằng chữ ký của Client) |
+| Sản phẩm | Nhiều milestone trong một Job (hợp đồng đã tách escrow theo milestone); nạp USDC từ chain khác qua Circle CCTP; chat làm bằng chứng tranh chấp; tối ưu mobile |
+| Vận hành | Kênh gửi cảnh báo tới người vận hành (email, chat); cảnh báo tranh chấp sắp tới hạn; CI chạy mọi bộ test |
+| Nghiên cứu | eERC (ẩn số tiền), webhook của Avalanche Data API, FreelaX L1 riêng ([bản nghiên cứu](docs/avalanche-migration/phase-3/r14-feasibility-12-13-15.md)) |
 
 ## Tài liệu
 
 - [Nghiệp vụ hệ thống](docs/business/README.md) và [Luồng tiền](docs/business/PAYMENT_FLOW.md)
-- [Nghiên cứu kỹ thuật Avalanche](docs/avalanche-migration/01-avalanche-technical-research.md), [so sánh Solana và Avalanche](docs/avalanche-migration/02-solana-vs-avalanche.md), [kiến trúc đích](docs/avalanche-migration/03-target-architecture.md)
+- [Nghiên cứu kỹ thuật Avalanche](docs/avalanche-migration/01-avalanche-technical-research.md), [kiến trúc đích](docs/avalanche-migration/03-target-architecture.md)
 - [Vòng đời giao dịch và đối soát](docs/avalanche-migration/phase-2/06-transaction-lifecycle-and-reconciliation-plan.md), [rà soát bảo mật](docs/avalanche-migration/security-review-2026-11-05.md)
-- [Phạm vi và môi trường](docs/SIMULATION_SCOPE.md), [ADR 0001: chuyển Solana sang Avalanche](docs/adr/0001-solana-to-avalanche-migration.md)
+- [Phạm vi và môi trường](docs/SIMULATION_SCOPE.md)
+- Fuji: [quy trình triển khai](docs/avalanche-migration/phase-3/fuji-v2-deployment.md), [bằng chứng triển khai](docs/avalanche-migration/phase-3/evidence/FUJI-OBS-escrow-v2-deployment-20261122.md)
+- [Thay đổi gần đây](CHANGELOG.md)
 - Trạng thái và quyết định: [PROJECT_STATUS](docs/avalanche-migration/PROJECT_STATUS.md)

@@ -36,13 +36,25 @@ public final class EscrowCalls {
     }
 
     static StaticStruct terms(FundTerms t) {
-        return new StaticStruct(b32(t.escrowId()), new Address(t.client()), new Address(t.freelancer()), new Address(t.token()),
-                new Uint256(t.amount()), new Uint64(t.fundingExpiresAt()), new Uint64(t.deliveryDueAt()),
-                new Uint32(t.reviewWindowHours()), new Uint8(t.maxRevisions()), new Bool(t.highValueGrace()), new Address(t.arbiter()));
+        List<Type> fields = new java.util.ArrayList<>(List.of(b32(t.escrowId()), new Address(t.client()), new Address(t.freelancer()),
+                new Address(t.token()), new Uint256(t.amount()), new Uint64(t.fundingExpiresAt()), new Uint64(t.deliveryDueAt()),
+                new Uint32(t.reviewWindowHours()), new Uint8(t.maxRevisions()), new Bool(t.highValueGrace()), new Address(t.arbiter())));
+        if (t.v2()) {
+            fields.add(new Address(t.fallbackArbiter()));
+            fields.add(b32(t.termsHash()));
+        }
+        return new StaticStruct(fields);
     }
 
     public static String fund(FundTerms terms, long deadline, byte[] signature) {
         return encode("fund", terms(terms), new Uint64(deadline), bytes(signature));
+    }
+
+    /** V2 only: funding with an EIP-2612 permit (r, s, v from the client's permit signature); clientSignature may be empty. */
+    public static String fundWithPermit(FundTerms terms, long deadline, byte[] signature, byte[] clientSignature, long permitDeadline,
+                                        int v, byte[] r, byte[] s) {
+        StaticStruct permit = new StaticStruct(new Uint256(permitDeadline), new Uint8(v), new Bytes32(r), new Bytes32(s));
+        return encode("fundWithPermit", terms(terms), new Uint64(deadline), bytes(signature), bytes(clientSignature), permit);
     }
 
     public static String requestExtension(String escrowId, long newDeliveryDueAt) {

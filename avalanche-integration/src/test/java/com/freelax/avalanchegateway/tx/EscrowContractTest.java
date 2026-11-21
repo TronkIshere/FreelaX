@@ -287,7 +287,9 @@ class EscrowContractTest {
                 }
             }
         }
-        assertEquals(new HashSet<>(EscrowEvents.SIGNATURES), abiEvents, "Java event signatures equal the ABI's");
+        Set<String> v1Signatures = new HashSet<>(EscrowEvents.SIGNATURES);
+        v1Signatures.remove("TermsAnchored(bytes32,bytes32,address)"); // v2 only (R14), checked in EscrowContractV2Test
+        assertEquals(v1Signatures, abiEvents, "Java event signatures equal the v1 ABI's");
         Set<String> tolerated = Set.of("InvalidShortString()", "StringTooLong(string)");
         unknownErrors.removeAll(tolerated);
         assertTrue(unknownErrors.isEmpty(), "ABI errors the gateway cannot name: " + unknownErrors);

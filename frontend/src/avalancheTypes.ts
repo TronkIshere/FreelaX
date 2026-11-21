@@ -37,6 +37,10 @@ export type AvalancheEscrowSnapshot = {
   revisionsUsed: number;
   deliveryDueAt: number;
   reviewDueAt: number;
+  /** Escrow v2 (R14): hash of the terms both parties accepted, anchored at funding; null on a v1 escrow. */
+  termsHash?: string | null;
+  /** Escrow v2 (R14): after this second the fallback arbiter may also decide a dispute; 0 when not disputed. */
+  disputeDueAt?: number;
 };
 
 export type AvalancheContractView = {
@@ -79,6 +83,9 @@ export type AvalancheActionInput = {
   authorizationDeadline?: number;
   /** R12 mutual settlement: the outcome both parties sign (true = release to the freelancer, false = refund to the client). */
   releaseToFreelancer?: boolean;
+  /** R14 item 4: the client's EIP-2612 permit signature and its deadline (escrow v2 funding without an approval). */
+  permitSignature?: string;
+  permitDeadline?: number;
 };
 
 /** Phase 3 non-custodial payout (Avalanche rail). On-chain transfer and fiat payout confirmations are separate fields. */

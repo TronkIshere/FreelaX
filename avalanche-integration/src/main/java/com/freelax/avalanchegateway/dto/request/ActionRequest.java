@@ -8,6 +8,6 @@ public record ActionRequest(String operationKey, String client, String freelance
                             Integer reviewWindowHours, Integer maxRevisions, Boolean highValueGrace, String evidenceHash,
                             String feedbackHash, String reasonHash, String resolutionHash, Boolean releaseToFreelancer,
                             Long newDeliveryDueAt, String clientSignature, String freelancerSignature, String by,
-                            Long authorizationDeadline) {
+                            Long authorizationDeadline, String termsHash, Long permitDeadline, String permitSignature) {
 
 }

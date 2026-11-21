@@ -15,6 +15,8 @@ type Props = {
   /** Administrator who is not a participant: may settle a recorded dispute decision (arbiter role). */
   isArbiter?: boolean;
   submissions?: readonly Pick<ContractSubmission, 'id' | 'version' | 'status'>[];
+  /** R14 item 1: SHA-256 fingerprint of the terms both parties accepted (hex, no 0x), compared with the hash anchored on chain. */
+  termsFingerprint?: string | null;
   dispute?: Pick<Dispute, 'disputeId' | 'status' | 'openedBy'> | null;
   onChanged?: () => void; walletFactory?: () => EvmWallet;
 };
@@ -25,7 +27,17 @@ function message(error: unknown): string {
   return 'Không thể hoàn tất thao tác. Hãy thử lại.';
 }
 
-export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer, isArbiter = false, submissions = [], dispute = null, onChanged, walletFactory }: Props) {
+/** The deadline of an EIP-2612 Permit offered with a v2 fund action, or null when the typed data is not a permit. */
+export function permitDeadlineOf(typedData: string | null | undefined): number | null {
+  if (!typedData) return null;
+  try {
+    const parsed = JSON.parse(typedData) as { primaryType?: string; message?: { deadline?: string | number } };
+    const deadline = Number(parsed.message?.deadline);
+    return parsed.primaryType === 'Permit' && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
+  } catch { return null; }
+}
+
+export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer, isArbiter = false, submissions = [], dispute = null, onChanged, walletFactory, termsFingerprint = null }: Props) {
   const [view, setView] = useState<AvalancheContractView | null>(null);
   const [extensionDate, setExtensionDate] = useState('');
   const [evmWallet, setEvmWallet] = useState<string | null | undefined>(undefined);
@@ -166,9 +178,16 @@ export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer,
     }
     const action = offer.action;
     const input = inputFor(offer);
-    const prepared = await api.avalanchePrepare(contractId, action, input);
+    let prepared = await api.avalanchePrepare(contractId, action, input);
     const wallet = (walletFactory ?? (() => new EvmWallet()))();
     const { address } = await connectLinked(wallet, env.chainId);
+    const permitDeadline = action === 'fund' ? permitDeadlineOf(prepared.typedData) : null;
+    if (permitDeadline !== null && prepared.typedData) {
+      // R14 item 4 (escrow v2): one EIP-2612 permit signature replaces the approve transaction
+      const permitSignature = await wallet.signTypedData(prepared.typedData, address, env.chainId);
+      Object.assign(input, { permitSignature, permitDeadline });
+      prepared = await api.avalanchePrepare(contractId, action, input);
+    }
     let last: string | null = null;
     for (const tx of prepared.transactions) last = await wallet.sendPrepared(tx, address, env.chainId);
     if (last) await api.avalancheRecordTransaction(contractId, action, last, input);
@@ -213,6 +232,9 @@ export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer,
       <div><dt>Lượt chỉnh sửa</dt><dd>{view.chain.revisionsUsed}/{view.chain.maxRevisions}</dd></div>
       <div><dt>Hạn bàn giao</dt><dd>{chainInstant(view.chain.deliveryDueAt)}</dd></div>
       <div><dt>Hạn nghiệm thu</dt><dd>{chainInstant(view.chain.reviewDueAt)}</dd></div>
+      {view.chain.termsHash && <div><dt>Hash điều khoản (neo trên chuỗi)</dt><dd><code>{view.chain.termsHash}</code>
+        {termsFingerprint && <> · {view.chain.termsHash.toLowerCase() === '0x' + termsFingerprint.toLowerCase() ? 'khớp với bản điều khoản hai bên đã chấp nhận' : 'KHÔNG khớp với bản điều khoản đã chấp nhận'}</>}</dd></div>}
+      {!!view.chain.disputeDueAt && <div><dt>Hạn arbiter chính quyết định</dt><dd>{chainInstant(view.chain.disputeDueAt)} (sau hạn, arbiter dự phòng cũng được quyết)</dd></div>}
     </dl>}
     {onAvalanche && party && evmWallet === null && env && <ActionGroup label="Ví EVM">
       <span>Bạn chưa liên kết ví EVM cho ký quỹ Avalanche.</span>

@@ -27,6 +27,11 @@ public final class DevSignerFactory {
         }
     }
 
+    /** Owner decision 2026-11-22: the AVALANCHE_FUJI authorization-only registry from the owner's keystore (see KeystoreAuthorizationSigner). */
+    public static SignerRegistry fujiAuthorizationRegistry(ValidatedEnvironment validated, String keystorePath, String password) {
+        return KeystoreAuthorizationSigner.registry(validated.environment(), validated.chainId(), keystorePath, password);
+    }
+
     public static SignerRegistry createRegistry(ValidatedEnvironment validated) {
         check(validated);
         EnumMap<SignerRole, Signer> signers = new EnumMap<>(SignerRole.class);

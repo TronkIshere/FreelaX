@@ -675,3 +675,63 @@ original reasoning. Do not add routine progress entries.
 - **Authority:** owner request in session.
 - **Change:** README "Dành cho ban giám khảo" rewritten (start, accounts, MetaMask, manual E2E, branches, drivers); relative links checked. Branch `avalanche/readme-e2e-guide`, not pushed.
 - **Results:** documentation only; the walk-through and the funding commands were not executed in this change.
+
+### L-052: Fee and tax single source, upgrade proposal filed (2026-11-22)
+- **Authority:** owner session (15-item upgrade proposal; item 9 marked "làm ngay, không cần quyết định mới"); section 8 rules.
+- **Change:** dated notes in `docs/business/README.md` and `PAYMENT_FLOW.md` (Solana-rail 10% vs Avalanche-rail TNCN 2% + GTGT 5%);
+  golden tests `TaxEngineServiceDecree117Test` (misa) and `goldenFiguresOfTheAvalancheTaxCertificateScreenshot` (marketplace);
+  Javadoc on `SolanaRailFeeTaxRules.storedTaxRate`. The other items filed as R14. Branch `avalanche/fee-tax-single-source`, not pushed.
+- **Results:** JDK 17 reactor `mvn -B -ntp clean test` (maven:3.9-eclipse-temurin-17): payment 72, marketplace 467, misa 26, 0 failures, 0 skipped.
+- **Not done:** item 8 (alerts, engineering, not started); gateway, Foundry and frontend suites not affected, not run.
+
+### L-053: Business docs rewritten for the Avalanche rail (2026-11-22)
+- **Authority:** owner instruction in session.
+- **Change:** `docs/business/README.md`, `PAYMENT_FLOW.md` rewritten from the code; links checked to exist.
+- **Results:** documentation only; no suite affected, none run.
+
+### L-054: Operator alerts in the gateway (2026-11-22)
+- **Authority:** owner "Bắt đầu làm luôn mục 8 đi"; delegated authority (default off, report-only).
+- **Change:** `alert/OperatorAlertMonitor`, `config/AlertProperties`, `config/AlertConfig`, `dto/response/AlertsResponse`,
+  `StatusController` `GET /alerts`, `application.yml` keys. Tests: `OperatorAlertMonitorTest` (3), `WebContextStubTest` +1,
+  `TxSpringWiringTest` (alerts enabled in the tx context, healthy stack quiet).
+- **Results:** gateway `mvn -B -ntp -pl avalanche-integration -am clean test` (maven:3.9-eclipse-temurin-21, Testcontainers):
+  126 run, 0 failures, 3 skipped (the optional ones; `TxSpringWiringTest` ran). Other suites not affected, not run.
+- **Next:** marketplace part of item 8 (stuck-escrow sweep, reconciliation mismatch alert), behind its own flag.
+
+### L-055: Owner decision R14 recorded; Solana documents removed (2026-11-22)
+- **Authority:** owner decision 2026-11-22 (PROJECT_STATUS "Owner decision (2026-11-22): upgrade proposal R14").
+- **Change:** deleted `docs/business/` BROWSER_DEMO_GUIDE, CUTOVER_RUNBOOK, PAYMENT_FLOW_REBUILD_CHECKLIST, SOLANA_ARCHITECTURE,
+  UNIFIED_FLOW_LOCAL_TERMS, VERIFICATION, `archive/`, `images/` and the screenshot script that only fed them; root README Solana
+  paragraph and links removed; references in `.env.example` and `docs/ui` handoff fixed.
+- **Results:** documentation only. Code names containing "Solana" (`SolanaRailFeeTaxRules`, `SOLANA_*` variables) are unchanged.
+
+### L-056: Escrow v2, Fuji authorization signer, content-addressed evidence, permit funding (2026-11-22)
+- **Authority:** owner decisions 2026-11-22 (PROJECT_STATUS "upgrade proposal R14" and "(2026-11-22, second)").
+- **Change:** `avalanche-contracts`: `FreelaXEscrowV2.sol`, `IFreelaXEscrowV2.sol`, `DeployV2.s.sol`, MockUSDC EIP-2612 permit +
+  `version()`, tests (`FreelaXEscrowV2.t.sol` incl. 2 invariants, `DeployV2Test`); local stacks and `deploy-local.sh` deploy v2.
+  Gateway: v2 bindings (terms, typed data, 22-word state, `TermsAnchored`, `fundWithPermit`, permit typed data), manifest v2
+  check, `KeystoreAuthorizationSigner` (AVALANCHE_FUJI only, AUTHORIZATION only, `AVALANCHE_FUJI_AUTHORIZATION_*`).
+  Marketplace: `termsHash` from the accepted fingerprint, funding mismatch on a different on-chain hash, V11 evidence files
+  (upload/download, hash bound into the payload hash), permit pass-through. Frontend: terms-hash check, evidence upload and
+  hash check, permit funding. Docs: `phase-3/fuji-v2-deployment.md`, `phase-3/r14-feasibility-12-13-15.md`.
+- **Results (clean builds):** Foundry 98 pass (fork suite excluded); gateway 132 run, 0 failures, 3 skipped (the optional ones);
+  JDK 17 reactor payment 72, marketplace 472, misa 26, 0 failures; frontend Node 24.19.0 `tsc -b` clean, 33 files / 903 tests.
+- **Not run:** compose `drive` with v2 (next), MySQL ITs (V11 not validated against MySQL yet), Fuji (owner deploys).
+
+### L-057: Compose drive on escrow v2 (2026-11-22)
+- **Run:** `compose-avalanche/run.sh <out> drive.mjs` on `7a1f495`: images built by compose, escrow **v2** deployed by `DeployV2.s.sol`,
+  marketplace migrated by Flyway through V11 with `ddl-auto=validate` against MySQL 8.4. Result **PASS** (46 driver lines: link,
+  fund, submit, release, payout, mutual refund, stuck escrow, R12 settlements, administrator and arbiter flows).
+- **Evidence:** `phase-2/evidence/compose-avalanche-20261122-v2/LOCAL-SIM-drive.json` (LOCAL-SIM). The permit path and the
+  evidence upload are covered by unit tests only; the driver does not exercise them.
+
+### L-058: FreelaXEscrowV2 deployed and verified on Fuji (2026-11-22)
+- **Authority:** owner decisions 2026-11-22; the owner signed the deployment with their keystore; Claude requested testnet AVAX
+  from the Builder Hub faucet in the owner's browser at the owner's request (connected wallet = deploy wallet) and ran the
+  keyless verification.
+- **Result:** escrow `0x8Ce84118F145183E7F1076626438393C0Cc4Ae81`, source verified on Snowtrace (Exact Match); configuration read
+  back on chain. Evidence `phase-3/evidence/FUJI-OBS-escrow-v2-deployment-20261122.md`; manifest committed (addresses only).
+
+### L-059: Documentation of the Fuji deployment and the R14 changes (2026-11-22)
+- **Authority:** owner request in session. **Change:** `README.md`, `CHANGELOG.md` (new), `docs/business/README.md`,
+  `docs/business/PAYMENT_FLOW.md`; relative links checked to exist. **Results:** documentation only; no suite affected, none run.

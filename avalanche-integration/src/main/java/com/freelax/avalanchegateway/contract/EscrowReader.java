@@ -12,10 +12,11 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** Reads an escrow's on-chain record with eth_call. The struct is fully static, so the answer is 19 consecutive words. */
+/** Reads an escrow's on-chain record with eth_call. The struct is fully static: 19 words (v1) or 22 words (v2). */
 public class EscrowReader {
 
     private static final int WORDS = 19;
+    private static final int WORDS_V2 = 22;
 
     private final ChainClient client;
     private final String contract;
@@ -31,7 +32,8 @@ public class EscrowReader {
             throw new IllegalStateException("getEscrow reverted: " + EscrowErrors.decode(result.data()).orElse("unknown error"));
         }
         String hex = Numeric.cleanHexPrefix(result.data());
-        if (hex.length() != WORDS * 64) {
+        boolean v2 = hex.length() == WORDS_V2 * 64;
+        if (hex.length() != WORDS * 64 && !v2) {
             throw new UnreadableChainStateException("unexpected getEscrow answer length " + hex.length());
         }
         return new EscrowState(address(hex, 0), address(hex, 1), address(hex, 2), number(hex, 3), number(hex, 4).intValueExact(),
@@ -39,7 +41,37 @@ public class EscrowReader {
                 number(hex, 8).longValueExact(), number(hex, 9).longValueExact(), number(hex, 10).longValueExact(),
                 number(hex, 11).longValueExact(), number(hex, 12).longValueExact(), number(hex, 13).longValueExact(),
                 number(hex, 14).longValueExact(), "0x" + word(hex, 15), "0x" + word(hex, 16), address(hex, 17),
-                number(hex, 18).longValueExact());
+                number(hex, 18).longValueExact(), v2 ? address(hex, 19) : null, v2 ? number(hex, 20).longValueExact() : 0,
+                v2 ? "0x" + word(hex, 21) : null);
+    }
+
+    /** V2 only: the fallback arbiter that new escrows will snapshot. */
+    public String defaultFallbackArbiter() {
+        return addressAnswer(call("defaultFallbackArbiter()"));
+    }
+
+    /** A token's EIP-2612 permit nonce of an owner. */
+    public BigInteger permitNonce(String token, String owner) {
+        ChainClient.CallResult result = client.call(token, FunctionEncoder.encode(new Function("nonces", List.of(new Address(owner)), List.of())));
+        if (result.reverted()) {
+            throw new IllegalStateException("nonces reverted");
+        }
+        return hexNumber(result.data(), "nonces");
+    }
+
+    /** A token's string view such as name() or version(), ABI-decoded. */
+    public String tokenString(String token, String signature) {
+        String selector = Numeric.toHexString(Hash.sha3(signature.getBytes(StandardCharsets.UTF_8)), 0, 4, true);
+        ChainClient.CallResult result = client.call(token, selector);
+        if (result.reverted()) {
+            throw new IllegalStateException(signature + " reverted");
+        }
+        String hex = Numeric.cleanHexPrefix(result.data() == null ? "" : result.data());
+        if (hex.length() < 128) {
+            throw new UnreadableChainStateException(signature + " returned no string");
+        }
+        int length = new BigInteger(hex.substring(64, 128), 16).intValueExact();
+        return new String(Numeric.hexStringToByteArray(hex.substring(128, 128 + length * 2)), StandardCharsets.UTF_8);
     }
 
     /** The arbiter that new escrows will snapshot (changing it never affects an existing escrow). */

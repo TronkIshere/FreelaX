@@ -1,7 +1,7 @@
 import type { DiscoverJob, DiscoveryFilters, Job, JobApplication, JobPaymentStatus, JobSubmission, MyApplication, Notification as MarketplaceNotification, Page, RegisterInput, TaxRecord, User, UserType } from './types';
 import type { CreateJobInput, UpdateJobInput } from './types';
 
-import type { ClientBankAccount, ClientBankInput, DecimalValue, FundingResponse, PaymentFlowTimeline, EscrowFundingView, EscrowFundingBuild, EscrowActionBuild, EscrowActionStatus, EscrowMutualRefund, SubmissionPayload, ContractSubmission, ReviewDecision, ContractSettlement, ContractCancellationRecord, CancellationRequest, CancellationDecision } from './types';
+import type { ClientBankAccount, ClientBankInput, DecimalValue, FundingResponse, PaymentFlowTimeline, EscrowFundingView, EscrowFundingBuild, EscrowActionBuild, EscrowActionStatus, EscrowMutualRefund, SubmissionPayload, EvidenceFileRef, ContractSubmission, ReviewDecision, ContractSettlement, ContractCancellationRecord, CancellationRequest, CancellationDecision } from './types';
 
 import type { AvalancheActionInput, AvalancheChainTransaction, AvalancheContractView } from './avalancheTypes';
 import type { AdminDisputeDetail, Dispute, DisputeDecision, DisputeEvidenceInput, DisputeStatus, OpenDisputeInput, SpringPage } from './types';
@@ -89,7 +89,7 @@ export class MarketplaceApi {
 
   private async raw<T>(path: string, init: RequestInit = {}, authorized = false): Promise<T> {
     const headers = new Headers(init.headers);
-    if (init.body) headers.set('Content-Type', 'application/json');
+    if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
     if (authorized && this.accessToken) headers.set('Authorization', 'Bearer ' + this.accessToken);
     let response: Response;
     try {
@@ -460,6 +460,15 @@ export class MarketplaceApi {
   }
   async contractSubmissions(contractId: string): Promise<ContractSubmission[]> {
     return this.authorized('/contracts/' + encodeURIComponent(contractId) + '/submissions');
+  }
+  /** R14 item 3: stores a delivery evidence file under the SHA-256 of its bytes (freelancer of the contract only). */
+  async uploadEvidenceFile(contractId: string, file: File): Promise<EvidenceFileRef> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.authorized('/contracts/' + encodeURIComponent(contractId) + '/evidence-files', { method: 'POST', body });
+  }
+  async downloadEvidenceFile(contractId: string, sha256: string): Promise<Blob> {
+    return this.authorizedBlob('/contracts/' + encodeURIComponent(contractId) + '/evidence-files/' + encodeURIComponent(sha256));
   }
   async submitContract(contractId: string, key: string, payload: SubmissionPayload): Promise<ContractSubmission> {
     return this.authorized('/contracts/' + encodeURIComponent(contractId) + '/submissions',

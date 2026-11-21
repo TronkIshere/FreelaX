@@ -24,6 +24,7 @@ GW_JAR=avalanche-integration/target/avalanche-integration-0.1.0.jar
 MK_JAR=marketplace-backend/target/backend-0.1.0.jar
 MANIFEST_REL=avalanche-contracts/deployments/LOCAL_SIMULATION.json
 ANVIL_SENDER=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266   # Anvil's well-known unlocked dev account (LOCAL only)
+ANVIL_FALLBACK=0x70997970C51812dc3A010C7d01b50e0d17dc79C8   # Anvil account 1: the escrow v2 fallback arbiter (LOCAL only, no key)
 
 rnd() { openssl rand -hex "$1"; }
 DB_PW="a2db-$(rnd 12)"; JWT="$(rnd 48)"; GW_KEY="a2gw-$(rnd 24)"; MISA_PW="A2misa-$(rnd 12)!"
@@ -62,7 +63,7 @@ for _ in $(seq 1 90); do docker exec "$P-mysql" mysql -uroot -p"$DB_PW" -e "SELE
 echo "[a2] deploy escrow + MockUSDC to anvil (chain guard in Deploy.s.sol; Anvil unlocked account as deployer, no key)"
 # The gateway verifies the manifest at startup, so deploy first with the deployer as placeholder roles (as AvalancheApiTest
 # does), then hand the roles to the gateway's ephemeral signers once they exist (F3).
-docker run --rm --network "$NET" --memory 768m -v "$WINROOT/avalanche-contracts:/work" -w /work   -e DEPLOY_ENVIRONMENT=LOCAL_SIMULATION -e ARBITER="$ANVIL_SENDER" -e AUTH_SIGNER="$ANVIL_SENDER" "$FOUNDRY"   "forge script script/Deploy.s.sol --rpc-url http://$P-anvil:8545 --unlocked --sender $ANVIL_SENDER --broadcast" > /dev/null
+docker run --rm --network "$NET" --memory 768m -v "$WINROOT/avalanche-contracts:/work" -w /work   -e DEPLOY_ENVIRONMENT=LOCAL_SIMULATION -e ARBITER="$ANVIL_SENDER" -e FALLBACK_ARBITER="$ANVIL_FALLBACK" -e AUTH_SIGNER="$ANVIL_SENDER" "$FOUNDRY"   "forge script script/DeployV2.s.sol --sig 'runV2()' --rpc-url http://$P-anvil:8545 --unlocked --sender $ANVIL_SENDER --broadcast" > /dev/null
 [ -f "$ROOT/$MANIFEST_REL" ] || { echo "deployment manifest not written" >&2; exit 4; }
 ESCROW="$(grep -o '"escrow"[^,}]*' "$ROOT/$MANIFEST_REL" | grep -o '0x[0-9a-fA-F]\{40\}')"
 [ -n "$ESCROW" ] || { echo "no escrow address in the manifest" >&2; exit 4; }

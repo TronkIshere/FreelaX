@@ -243,6 +243,11 @@ class AvalancheEscrowServiceImplTest {
         assertEquals(72, params.get("reviewWindowHours"));
         assertEquals(2, params.get("maxRevisions"));
         assertEquals(false, params.get("highValueGrace"));
+        assertEquals(authorizer.termsHash(contract), params.get("termsHash"), "R14 item 1: the accepted terms are anchored");
+        contract.setAcceptedTermsFingerprint("ab".repeat(32));
+        assertEquals("0x" + "ab".repeat(32), authorizer.termsHash(contract), "the accepted fingerprint is the anchored hash");
+        contract.setAcceptedTermsFingerprint(null);
+        assertTrue(authorizer.termsHash(contract).matches("0x[0-9a-f]{64}"), "without a fingerprint, the recorded terms are hashed");
         long fundingExpiry = (Long) params.get("fundingExpiresAt");
         assertTrue(fundingExpiry > Instant.now().plusSeconds(47 * 3600).getEpochSecond() && fundingExpiry < Instant.now().plusSeconds(49 * 3600).getEpochSecond());
         List<String> inputFields = Arrays.stream(AvalancheActionInput.class.getRecordComponents()).map(c -> c.getName()).toList();
@@ -487,6 +492,13 @@ class AvalancheEscrowServiceImplTest {
         when(gateway.escrowSnapshot(any())).thenReturn(snapshot(NeutralEscrowStatus.FUNDED, "5000000", "0x" + "99".repeat(20)));
         service.refresh(clientId, false, contract.getId());
         assertEquals(MilestoneStatus.PENDING_FUNDING, milestone.getStatus(), "another client wallet is not accepted");
+
+        EscrowSnapshot otherTerms = snapshot(NeutralEscrowStatus.FUNDED, "5000000", CLIENT_WALLET);
+        when(gateway.escrowSnapshot(any())).thenReturn(new EscrowSnapshot(otherTerms.reference(), otherTerms.asset(), otherTerms.status(),
+                otherTerms.client(), otherTerms.freelancer(), otherTerms.arbiter(), otherTerms.amountBaseUnits(), 2, 0, 0, 0, 0, "0x", "0x",
+                "0x" + "ee".repeat(32), 0));
+        service.refresh(clientId, false, contract.getId());
+        assertEquals(MilestoneStatus.PENDING_FUNDING, milestone.getStatus(), "R14 item 1: a different terms hash on chain is not accepted");
 
         when(gateway.escrowSnapshot(any())).thenReturn(snapshot(NeutralEscrowStatus.FUNDED, "5000000", CLIENT_WALLET));
         service.refresh(clientId, false, contract.getId());

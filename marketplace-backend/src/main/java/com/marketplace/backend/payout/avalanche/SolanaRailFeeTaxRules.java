@@ -26,6 +26,7 @@ public final class SolanaRailFeeTaxRules {
         return budgetUsd.multiply(PLATFORM_FEE_RATE).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** Despite the legacy name, the value is the USD/VND exchange rate (stored as {@code taxUsdToVndRate}), not a tax rate. */
     public static BigDecimal storedTaxRate(BigDecimal usdToVndRate) {
         return usdToVndRate.setScale(2, RoundingMode.HALF_UP);
     }

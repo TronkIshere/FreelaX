@@ -67,4 +67,12 @@ class WebContextStubTest {
         assertTrue(STUB.methods().stream().allMatch(m -> m.equals("eth_chainId") || m.equals("web3_clientVersion")),
                 "only read-only identity calls are sent: " + STUB.methods());
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void alertsAreOffByDefault() {
+        Map<String, Object> body = rest.getForEntity("/api/v1/avalanche/alerts", Map.class).getBody();
+        assertEquals(false, body.get("enabled"));
+        assertEquals(java.util.List.of(), body.get("alerts"));
+    }
 }

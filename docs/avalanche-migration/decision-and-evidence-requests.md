@@ -61,3 +61,17 @@ the schedulers idle (additive, reversible, the code stays for reference);
 a careful split;
 (c) leave as is (dormant code, failures only on use).
 **Who decides:** the owner (behaviour and scope of the legacy rails).
+
+## R14 (new 2026-11-22): upgrade proposal "FreelaX: 10 nâng cấp đề xuất" (items 1 to 15)
+**ANSWERED 2026-11-22** (PROJECT_STATUS "Owner decision (2026-11-22): upgrade proposal R14" and "(2026-11-22, second)"); the table below is the request as filed. The owner session of 2026-11-22 brought a 15-item upgrade proposal. Engineering checked its claims against the code:
+item 9 was partly stale (the root README already says TNCN 2% + GTGT 5%; the 3% fee + 10% wording is in the historical
+Solana-rail `docs/business/*`, which now carry a dated note); item 9 is done (L-052). Items 6 and 7 are already filed (R1/X3,
+R10). The rest each need a decision because they touch the escrow contract, data retention, providers, allow-lists or D1:
+| Item | Decision needed | Options (recommendation first) |
+|---|---|---|
+| 1, 2, 4 (contract v2: `termsHash`, dispute deadline, `fundWithPermit` + relayer) | a new escrow version beside the immutable v1 (O-2), its audit (O-13, item 10) | (a) one v2 bundling 1, 2 (option A: fallback arbiter snapshotted at funding) and 4, built first as a LOCAL-only lab like R12, audit before any Fuji use; (b) item 1 only; (c) none, keep v1 |
+| 3 (content-addressed delivery evidence) | retention period and storage of uploaded files | (a) keep until dispute window end plus 90 days, additive migration, URL-only deliveries labelled; (b) URL only, as now |
+| 8 (operator alerts) | none for the flags (default off, engineering); a second RPC provider is O-8 | gateway part IMPLEMENTED 2026-11-22 (L-054); marketplace part (stuck escrow sweep, reconciliation mismatch) and dispute deadline (needs items 1/2) NOT IMPLEMENTED |
+| 5, 14 (multi-milestone Jobs, small milestones) | business behaviour of splitting a budget | (a) allow N milestones per Job, old Jobs = one milestone; (b) keep one |
+| 11 (CCTP), 13 (Data API webhooks), 12 (eERC), 15 (FreelaX L1) | allow-list hosts/chains, provider (O-8), asset model, D1 | (a) research notes only, no code; (b) defer |
+**Who decides:** the owner.

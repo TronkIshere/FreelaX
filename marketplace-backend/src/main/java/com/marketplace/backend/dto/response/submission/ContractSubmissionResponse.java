@@ -29,5 +29,6 @@ public class ContractSubmissionResponse {
     private List<Evidence> deliverables;
     private List<Evidence> acceptanceEvidence;
 
-    public record Evidence(UUID requirementId, String description, String url) { }
+    /** {@code contentSha256} is null for a URL-only line (R14 item 3). */
+    public record Evidence(UUID requirementId, String description, String url, String contentSha256) { }
 }

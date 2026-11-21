@@ -12,14 +12,14 @@ import { AvalancheEscrowPanel, avalancheUiEnabled } from './AvalancheEscrowPanel
 import { connectSolanaWallet, signEscrowTransaction } from './escrowWallet';
 import { avalancheContract, financialCopy, financialMoneyTone, settlementMoneyLabel, settlementNeedsRefresh, settlementStageLabel } from './financeStatus';
 import { disputeLabel, submissionLabel } from './status';
-import { attemptScope, clearAttempt, httpsUrl, localInstant, readAttempt, saveAttempt, smallReview, validateSubmission } from './workflowContracts';
-import type { Dispute, ContractSettlement, ContractSubmission, ContractSummary, EscrowFundingView, Job, OpenDisputeInput, Requirement, ReviewDecision, SubmissionPayload, User } from './types';
+import { attemptScope, clearAttempt, httpsUrl, localInstant, readAttempt, saveAttempt, sha256Hex, smallReview, validateSubmission } from './workflowContracts';
+import type { Dispute, ContractSettlement, ContractSubmission, ContractSummary, EscrowFundingView, EvidenceFileRef, Job, OpenDisputeInput, Requirement, ReviewDecision, SubmissionPayload, User } from './types';
 import { ArrowRight, ClipboardCheck } from 'lucide-react';
 
 type SubmissionAttempt = { key: string; payload: SubmissionPayload; baselineVersion: number;
   onchainSubmitted?: boolean; onchainHash?: string };
 type ReviewAttempt = { submissionId: string; body: ReviewDecision; onchainHash?: string };
-type DraftEvidence = Record<string, { selected: boolean; url: string; text: string }>;
+type DraftEvidence = Record<string, { selected: boolean; url: string; text: string; file?: EvidenceFileRef }>;
 // Presentation only; ContractReviews owns eligibility and the parent supplies participant-derived copy.
 export function CompletedReviewCallout({ counterpart }: { counterpart: 'Client' | 'Freelancer' }) {
   return <section className="completed-review-callout" aria-labelledby="completed-review-title">
@@ -40,6 +40,30 @@ function ExternalEvidence({ url }: { url: string | null }) {
   if (!safe) return url ? <p>Liên kết không có định dạng HTTPS an toàn.</p> : null;
   return <div className="deliverable-link"><span className="deliverable-address">{safe.hostname} · {safe.href}</span><a href={safe.href} target="_blank" rel="noopener noreferrer">Mở bằng chứng ↗</a></div>;
 }
+/** R14 item 3: downloads a stored evidence file and recomputes its SHA-256 against the hash recorded in the submission. */
+export function EvidenceFileCheck({ contractId, sha256 }: { contractId: string; sha256: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'match' | 'mismatch' | 'error'>('idle');
+  async function check() {
+    setState('busy');
+    try {
+      const blob = await api.downloadEvidenceFile(contractId, sha256);
+      const actual = await sha256Hex(blob);
+      setState(actual === sha256 ? 'match' : 'mismatch');
+      if (actual === sha256 && typeof URL.createObjectURL === 'function') {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob); link.download = 'evidence-' + sha256.slice(0, 12);
+        link.click(); URL.revokeObjectURL(link.href);
+      }
+    } catch { setState('error'); }
+  }
+  return <div className="evidence-file">
+    <span className="metadata">Tệp bằng chứng · SHA-256 <code>{sha256.slice(0, 16)}…</code></span>
+    <button type="button" className="secondary" disabled={state === 'busy'} onClick={check}>Tải và kiểm tra hash</button>
+    {state === 'match' && <p role="status">Nội dung khớp với hash đã ghi nhận.</p>}
+    {state === 'mismatch' && <p role="alert">Cảnh báo: nội dung tải về KHÔNG khớp với hash đã ghi nhận.</p>}
+    {state === 'error' && <p role="alert">Chưa tải được tệp bằng chứng.</p>}
+  </div>;
+}
 function EvidenceRecord({ submission, contract }: { submission: ContractSubmission; contract: ContractSummary }) {
   return <>
     {submission.reviewerFeedback && <section className="feedback-document" aria-label={'Phản hồi cho bản #' + submission.version}>
@@ -52,6 +76,7 @@ function EvidenceRecord({ submission, contract }: { submission: ContractSubmissi
       {submission[kind].map(item => <div key={item.requirementId}>
         <strong>{(kind === 'deliverables' ? contract.deliverables : contract.acceptanceCriteria).find(r => r.id === item.requirementId)?.title || (kind === 'deliverables' ? contract.deliverables : contract.acceptanceCriteria).find(r => r.id === item.requirementId)?.description || 'Bằng chứng trong hợp đồng'}</strong>
         {item.description && <p>{item.description}</p>}<ExternalEvidence url={item.url} />
+        {item.contentSha256 ? <EvidenceFileCheck contractId={contract.id} sha256={item.contentSha256} /> : <p className="metadata">Chỉ có URL</p>}
       </div>)}
     </section>)}
     <p className="metadata">Gửi {localInstant(submission.submittedAt)}{submission.submittedLate && ' · Nộp muộn'}{submission.reviewedAutomatically && ' · Máy chủ tự động duyệt'}</p>
@@ -341,8 +366,10 @@ export function ContractLifecycle({ job, user, onJobUpdated, children, footer }:
 
   function payload(): SubmissionPayload {
     return { summary: summary.trim(),
-      deliverables: contract.deliverables.filter(r => deliverables[r.id]?.selected).map(r => ({ requirementId: r.id, url: deliverables[r.id].url.trim(), description: deliverables[r.id].text.trim() })),
-      acceptanceEvidence: contract.acceptanceCriteria.filter(r => acceptance[r.id]?.selected).map(r => ({ criterionId: r.id, url: acceptance[r.id].url.trim(), note: acceptance[r.id].text.trim() })) };
+      deliverables: contract.deliverables.filter(r => deliverables[r.id]?.selected).map(r => ({ requirementId: r.id, url: deliverables[r.id].url.trim(), description: deliverables[r.id].text.trim(),
+        ...(deliverables[r.id].file ? { contentSha256: deliverables[r.id].file!.sha256 } : {}) })),
+      acceptanceEvidence: contract.acceptanceCriteria.filter(r => acceptance[r.id]?.selected).map(r => ({ criterionId: r.id, url: acceptance[r.id].url.trim(), note: acceptance[r.id].text.trim(),
+        ...(acceptance[r.id].file ? { contentSha256: acceptance[r.id].file!.sha256 } : {}) })) };
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (lock.current || !canSubmit) return;
@@ -429,7 +456,13 @@ export function ContractLifecycle({ job, user, onJobUpdated, children, footer }:
       const value = draft[item.id] || { selected: false, url: '', text: '' };
       const update = (patch: Partial<typeof value>) => setDraft({ ...draft, [item.id]: { ...value, ...patch } });
       return <div className="evidence-input" key={item.id}><label className="selection-label"><input type="checkbox" checked={value.selected} disabled={busy || !!pending} onChange={e => update({ selected: e.target.checked })} />{item.title || item.description}</label>
-        {value.selected && <><label>URL HTTPS<input type="url" maxLength={2048} value={value.url} disabled={busy || !!pending} onChange={e => update({ url: e.target.value })} /></label><label>{title === 'Sản phẩm bàn giao' ? 'Mô tả' : 'Ghi chú nghiệm thu'}<textarea maxLength={2000} value={value.text} disabled={busy || !!pending} onChange={e => update({ text: e.target.value })} /></label></>}
+        {value.selected && <><label>URL HTTPS<input type="url" maxLength={2048} value={value.url} disabled={busy || !!pending} onChange={e => update({ url: e.target.value })} /></label>
+          <label>Tệp bằng chứng (tùy chọn: PDF, PNG, JPEG, ZIP, TXT, tối đa 5 MB; lưu theo SHA-256 của nội dung)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.zip,.txt" disabled={busy || !!pending} onChange={async e => {
+            const file = e.target.files?.[0];
+            if (!file) { update({ file: undefined }); return; }
+            try { update({ file: await api.uploadEvidenceFile(contract.id, file) }); } catch { setError('Chưa tải được tệp bằng chứng. Kiểm tra loại và kích thước tệp.'); }
+          }} /></label>
+          {value.file && <p className="metadata">Đã lưu {value.file.fileName} · SHA-256 <code>{value.file.sha256.slice(0, 16)}…</code></p>}<label>{title === 'Sản phẩm bàn giao' ? 'Mô tả' : 'Ghi chú nghiệm thu'}<textarea maxLength={2000} value={value.text} disabled={busy || !!pending} onChange={e => update({ text: e.target.value })} /></label></>}
       </div>;
     })}</fieldset>;
   }
@@ -481,7 +514,7 @@ export function ContractLifecycle({ job, user, onJobUpdated, children, footer }:
       {freelancer && escrowView.status === 'Submitted' && !!escrowView.reviewDueAt
         && now >= Number(escrowView.reviewDueAt) * 1000 && <button className="button" disabled={busy} onClick={() => void claimEscrow()}>Nhận tiền sau hạn duyệt</button>}
     </section>}
-    {avalancheUiEnabled() && (client || freelancer) && <AvalancheEscrowPanel contractId={contract.id} user={user} isClient={client} isFreelancer={freelancer} submissions={list} dispute={dispute} onChanged={synchronize} />}
+    {avalancheUiEnabled() && (client || freelancer) && <AvalancheEscrowPanel contractId={contract.id} user={user} isClient={client} isFreelancer={freelancer} submissions={list} dispute={dispute} onChanged={synchronize} termsFingerprint={job.localPaymentTerms?.fingerprint ?? null} />}
     {escrowRail && escrowView && <MutualRefundPanel contractId={contract.id} escrow={escrowView}
       client={client} freelancer={freelancer} onRefresh={synchronize} onBusy={setFundingBusy} />}
     {escrowRail && escrowView?.status === 'Funded' && contract.status === 'ACTIVE' && !latest && <section className="review-action" aria-label="Gia hạn bàn giao">

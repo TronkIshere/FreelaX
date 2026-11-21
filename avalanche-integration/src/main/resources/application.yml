@@ -22,6 +22,11 @@ avalanche:
   # Development signers: opt-in, LOCAL_SIMULATION only (enabling them elsewhere aborts startup).
   signers:
     enabled: ${AVALANCHE_SIGNERS_ENABLED:false}
+  # Owner decision 2026-11-22: AVALANCHE_FUJI only, AUTHORIZATION role only, from the owner's encrypted keystore (never committed).
+  fuji-authorization:
+    enabled: ${AVALANCHE_FUJI_AUTHORIZATION_ENABLED:false}
+    keystore-path: ${AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PATH:}
+    keystore-password: ${AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PASSWORD:}
   # Transaction tracking and submission: opt-in. Needs a separately provisioned local MySQL database named avalanche_gateway.
   tx:
     enabled: ${AVALANCHE_TX_ENABLED:false}
@@ -30,5 +35,12 @@ avalanche:
     url: ${AVALANCHE_DB_URL:}
     username: ${AVALANCHE_DB_USERNAME:}
     password: ${AVALANCHE_DB_PASSWORD:}
+  # Operator alerts (upgrade item 8): opt-in, report only (log lines and GET /api/v1/avalanche/alerts).
+  alerts:
+    enabled: ${AVALANCHE_ALERTS_ENABLED:false}
+    interval-ms: ${AVALANCHE_ALERTS_INTERVAL_MS:60000}
+    stuck-tx-ms: ${AVALANCHE_ALERTS_STUCK_TX_MS:600000}
+    max-scan-lag-blocks: ${AVALANCHE_ALERTS_MAX_SCAN_LAG_BLOCKS:200}
+    max-provider-head-gap: ${AVALANCHE_ALERTS_MAX_PROVIDER_HEAD_GAP:20}
   # Internal API protection for every mutating endpoint (X-Internal-Api-Key). Blank means every POST is refused.
   internal-api-key: ${AVALANCHE_INTERNAL_API_KEY:}

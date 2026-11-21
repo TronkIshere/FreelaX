@@ -145,6 +145,28 @@ describe('AvalancheEscrowPanel', () => {
     expect(record).toHaveBeenCalledWith('c', 'fund', HASH, expect.objectContaining({ idempotencyKey: expect.any(String) }));
   });
 
+  it('R14 item 4: on escrow v2 the client signs one permit and sends a single fundWithPermit transaction', async () => {
+    vi.spyOn(api, 'avalancheStatus').mockResolvedValue(view());
+    vi.spyOn(api, 'avalancheRefresh').mockResolvedValue(view());
+    const permit = JSON.stringify({ primaryType: 'Permit', domain: { chainId: 31337, verifyingContract: '0x' + '4'.repeat(40) }, message: { deadline: '1900000000' } });
+    const withApproval = { action: 'fund', escrowId: '0x1', typedData: permit, transactions: [{ to: '0x4', data: '0xaa', value: '0', chainId: 31337 }, { to: '0x2', data: '0xbb', value: '0', chainId: 31337 }] };
+    const single = { action: 'fund', escrowId: '0x1', transactions: [{ to: '0x' + '2'.repeat(40), data: '0xcc', value: '0', chainId: 31337 }] };
+    const prepare = vi.spyOn(api, 'avalanchePrepare').mockResolvedValueOnce(withApproval).mockResolvedValueOnce(single);
+    vi.spyOn(api, 'avalancheRecordTransaction').mockResolvedValue(tx());
+    const signature = '0x' + 'ab'.repeat(65);
+    const wallet = {
+      connect: vi.fn(async () => ({ address: '0x' + '1'.repeat(40), chainId: 31337 })),
+      signTypedData: vi.fn(async () => signature),
+      sendPrepared: vi.fn(async () => HASH),
+    } as unknown as EvmWallet;
+    await mount(true, false, () => wallet);
+    await act(async () => { [...host.querySelectorAll('button')].find(b => b.textContent === 'Nạp tiền ký quỹ bằng ví')!.click(); });
+    expect(wallet.signTypedData).toHaveBeenCalledWith(permit, '0x' + '1'.repeat(40), 31337);
+    expect(prepare).toHaveBeenLastCalledWith('c', 'fund', expect.objectContaining({ permitSignature: signature, permitDeadline: 1_900_000_000 }));
+    expect(wallet.sendPrepared).toHaveBeenCalledTimes(1);
+    expect(wallet.sendPrepared).toHaveBeenCalledWith(single.transactions[0], '0x' + '1'.repeat(40), 31337);
+  });
+
   it('surfaces a wallet refusal without recording anything', async () => {
     vi.spyOn(api, 'avalancheStatus').mockResolvedValue(view());
     vi.spyOn(api, 'avalanchePrepare').mockResolvedValue({ action: 'fund', escrowId: '0x1', transactions: [] });
@@ -244,6 +266,18 @@ describe('AvalancheEscrowPanel', () => {
     const facts = host.querySelector('.avalanche-chain-facts')!.textContent!;
     expect(facts).toContain('250 USDC mô phỏng');
     expect(facts).toContain('1/2');
+  });
+
+  it('R14: shows the anchored terms hash against the accepted fingerprint and the dispute deadline', async () => {
+    const fp = 'ab'.repeat(32);
+    vi.spyOn(api, 'avalancheStatus').mockResolvedValue(view({ chain: { status: 'Disputed', client: '0x1', freelancer: '0x2',
+      amountBaseUnits: '1000000', maxRevisions: 2, revisionsUsed: 0, deliveryDueAt: 0, reviewDueAt: 0, termsHash: '0x' + fp, disputeDueAt: 1_900_000_000 } }));
+    await act(async () => root.render(<AvalancheEscrowPanel contractId="c" user={user} isClient isFreelancer={false} termsFingerprint={fp} />));
+    let facts = host.querySelector('.avalanche-chain-facts')!.textContent!;
+    expect(facts).toContain('khớp với bản điều khoản hai bên đã chấp nhận');
+    expect(facts).toContain('arbiter dự phòng');
+    await act(async () => root.render(<AvalancheEscrowPanel contractId="c" user={user} isClient isFreelancer={false} termsFingerprint={'cd'.repeat(32)} key="x" />));
+    await vi.waitFor(() => expect(host.querySelector('.avalanche-chain-facts')?.textContent).toContain('KHÔNG khớp'));
   });
 
   it('P3-C4: reports a stuck escrow plainly, names the blocked paths and offers no workaround', async () => {

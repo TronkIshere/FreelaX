@@ -52,6 +52,8 @@ public class ContractSubmissionService {
     private final NotificationService notifications;
     private final BusinessDayClock businessDays;
     private final ObjectMapper objectMapper;
+    /** R14 item 3: content-addressed evidence files referenced by hash from a submission line. */
+    private final EvidenceFileRepository evidenceFiles;
 
     @Transactional
     public ContractSubmissionResponse submit(UUID freelancerId, UUID contractId, String key,
@@ -137,11 +139,11 @@ public class ContractSubmissionService {
         List<SubmissionEvidence> rows = new ArrayList<>();
         for (var item : deliverables) {
             rows.add(evidenceRow(submission.getId(), item.getRequirementId(), SubmissionEvidence.Kind.DELIVERABLE,
-                    item.getDescription(), item.getUrl()));
+                    item.getDescription(), item.getUrl(), item.getContentSha256()));
         }
         for (var item : acceptance) {
             rows.add(evidenceRow(submission.getId(), item.getCriterionId(),
-                    SubmissionEvidence.Kind.ACCEPTANCE_CRITERION, item.getNote(), item.getUrl()));
+                    SubmissionEvidence.Kind.ACCEPTANCE_CRITERION, item.getNote(), item.getUrl(), item.getContentSha256()));
         }
         evidence.saveAll(rows);
         milestone.setStatus(MilestoneStatus.SUBMITTED);
@@ -463,6 +465,7 @@ public class ContractSubmissionService {
                     || !seenDeliverables.add(item.getRequirementId()) || !https(item.getUrl())) {
                 throw new ApplicationException(ErrorCode.SUBMISSION_EVIDENCE_INVALID, "deliverable ID/URL");
             }
+            requireUploaded(contractId, item.getContentSha256());
         }
         for (var item : acceptance) {
             if (item == null || item.getCriterionId() == null
@@ -472,6 +475,14 @@ public class ContractSubmissionService {
                     || (StringUtils.hasText(item.getUrl()) && !https(item.getUrl()))) {
                 throw new ApplicationException(ErrorCode.SUBMISSION_EVIDENCE_INVALID, "criterion ID/note/URL");
             }
+            requireUploaded(contractId, item.getContentSha256());
+        }
+    }
+
+    /** R14 item 3: a referenced content hash must be a file already uploaded for this contract. */
+    private void requireUploaded(UUID contractId, String contentSha256) {
+        if (contentSha256 != null && !evidenceFiles.existsByContractIdAndSha256(contractId, contentSha256)) {
+            throw new ApplicationException(ErrorCode.SUBMISSION_EVIDENCE_INVALID, "tệp bằng chứng chưa được tải lên");
         }
     }
 
@@ -500,13 +511,14 @@ public class ContractSubmissionService {
     }
 
     private SubmissionEvidence evidenceRow(UUID submissionId, UUID requirementId, SubmissionEvidence.Kind kind,
-                                           String description, String url) {
+                                           String description, String url, String contentSha256) {
         SubmissionEvidence row = new SubmissionEvidence();
         row.setSubmissionId(submissionId);
         row.setRequirementId(requirementId);
         row.setKind(kind);
         row.setDescription(StringUtils.hasText(description) ? description.trim() : null);
         row.setUrl(StringUtils.hasText(url) ? url.trim() : null);
+        row.setContentSha256(contentSha256);
         return row;
     }
 
@@ -532,10 +544,10 @@ public class ContractSubmissionService {
                 .reviewDeliverableIds(readIds(submission.getReviewDeliverableIdsJson()))
                 .deliverables(rows.stream().filter(row -> row.getKind() == SubmissionEvidence.Kind.DELIVERABLE)
                         .map(row -> new ContractSubmissionResponse.Evidence(row.getRequirementId(),
-                                row.getDescription(), row.getUrl())).toList())
+                                row.getDescription(), row.getUrl(), row.getContentSha256())).toList())
                 .acceptanceEvidence(rows.stream().filter(row -> row.getKind() == SubmissionEvidence.Kind.ACCEPTANCE_CRITERION)
                         .map(row -> new ContractSubmissionResponse.Evidence(row.getRequirementId(),
-                                row.getDescription(), row.getUrl())).toList())
+                                row.getDescription(), row.getUrl(), row.getContentSha256())).toList())
                 .build();
     }
 

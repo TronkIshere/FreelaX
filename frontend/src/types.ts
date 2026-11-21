@@ -193,17 +193,19 @@ export interface PaymentFlowTimeline {
 }
 export interface SubmissionPayload {
   summary: string;
-  deliverables: { requirementId: string; url: string; description: string }[];
-  acceptanceEvidence: { criterionId: string; note: string; url: string }[];
+  deliverables: { requirementId: string; url: string; description: string; contentSha256?: string }[];
+  acceptanceEvidence: { criterionId: string; note: string; url: string; contentSha256?: string }[];
 }
+/** R14 item 3: a stored evidence file, addressed by the SHA-256 of its bytes. */
+export interface EvidenceFileRef { sha256: string; fileName: string; contentType: string; sizeBytes: number }
 export interface ContractSubmission {
   id: string; contractId: string; milestoneId: string; freelancerId: string; version: number;
   status: 'SUBMITTED' | 'REVISION_REQUESTED' | 'APPROVED' | 'DISPUTED'; summary: string;
   submittedAt: string; submittedLate: boolean; reviewDueAt: string | null; reviewGraceDueAt: string | null;
   reviewedAutomatically: boolean; disputeId: string | null; reviewerFeedback: string | null;
   reviewCriterionIds: string[]; reviewDeliverableIds: string[];
-  deliverables: { requirementId: string; description: string | null; url: string | null }[];
-  acceptanceEvidence: { requirementId: string; description: string | null; url: string | null }[];
+  deliverables: { requirementId: string; description: string | null; url: string | null; contentSha256?: string | null }[];
+  acceptanceEvidence: { requirementId: string; description: string | null; url: string | null; contentSha256?: string | null }[];
 }
 export type ReviewDecision = { decision: 'APPROVE'; note?: string }
   | { decision: 'REQUEST_REVISION'; feedback: string; criterionIds: string[]; deliverableIds: string[] }

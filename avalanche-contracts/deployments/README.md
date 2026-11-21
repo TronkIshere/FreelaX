@@ -7,6 +7,12 @@ gateway (`avalanche.deployment-manifest`) refuses a manifest whose environment o
 `scripts/deploy-local.sh <anvil-rpc-url>` with `ARBITER` and `AUTH_SIGNER` set to the addresses of the gateway's development
 signers (they are logged at startup; the keys are ephemeral, so a new gateway process needs a new deployment or a role grant).
 
+## Escrow v2 (owner decision R14, 2026-11-22)
+`script/DeployV2.s.sol` (`--sig 'runV2()'`) deploys `FreelaXEscrowV2` with the same chain guard and writes the same manifest with
+`contractVersion: "2"` and `fallbackArbiter`; it also needs `FALLBACK_ARBITER`. The local stacks and `scripts/deploy-local.sh` use
+it. Fuji: the owner runs [the v2 deployment procedure](../../docs/avalanche-migration/phase-3/fuji-v2-deployment.md) with their
+own keystore; the sections below are the earlier v1 notes, kept as history.
+
 ## AVALANCHE_FUJI (testnet) - BLOCKED until a human-operated signing procedure exists
 No backend signer, key or credential exists for Fuji, by owner decision. A human with a wallet that holds Fuji AVAX runs the same
 script with a hardware or keystore signer chosen on the forge command line, for example:

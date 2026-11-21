@@ -1,0 +1,14 @@
+{
+  "admin": "0x3Fa7BA8E7397F37B5d0B83446b0522b40C8329BE",
+  "arbiter": "0x3Fa7BA8E7397F37B5d0B83446b0522b40C8329BE",
+  "authSigner": "0x903663cCBf201628bcC96E8A131B62E8d42a814b",
+  "chainId": 43113,
+  "contractVersion": "2",
+  "environment": "AVALANCHE_FUJI",
+  "escrow": "0x8Ce84118F145183E7F1076626438393C0Cc4Ae81",
+  "fallbackArbiter": "0x28a5c6a491aE4Dad697764aeB28FC5322e1728c4",
+  "schemaVersion": 1,
+  "startBlock": 61440251,
+  "token": "0x5425890298aed601595a70AB815c96711a31Bc65",
+  "tokenKind": "CIRCLE_FUJI_USDC"
+}

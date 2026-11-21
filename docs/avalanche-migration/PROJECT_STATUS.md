@@ -809,3 +809,81 @@ guide, `9d63738`) and push `master` to `origin`, as with the previous README cha
 Owner instruction in session ("push đi, push vào master đi"): commit directly on `master` the README rewrite of the
 "Giao diện" section (`756d28d`: screenshots linked from `pics/` instead of the missing `docs/images/readme/`, with a
 description per screen) and push `master` to `origin`. Documentation only.
+
+## Change note (2026-11-22): one source of truth for fee and tax (upgrade item 9)
+Owner session brought the 15-item upgrade proposal (filed as R14). Item 9 checked against the code: the root README already
+states TNCN 2% + GTGT 5% (Decree 117/2025, `misa-backend` `TaxScheme`); the 3% fee + 10% tax wording lives in the historical
+Solana-rail docs `docs/business/README.md` and `PAYMENT_FLOW.md`, which keep their text and gained a dated note. Golden tests
+added for the screenshot figures (20 USD x 25,729.72 = 514,594 VND taxable, PIT 10,292, VAT 5% 25,730); Javadoc on
+`SolanaRailFeeTaxRules.storedTaxRate` says the value is the USD/VND rate. No behaviour, schema or stored value change.
+
+## Change note (2026-11-22): business docs rewritten for the Avalanche rail
+Owner instruction in session ("Ghi lại những file đó để nó không còn mô tả lại rail Solana cũ nữa"): `docs/business/README.md`
+and `PAYMENT_FLOW.md` are rewritten to describe the Avalanche rail as implemented on `master` (this supersedes, for these two
+files, the rule that historical documents keep their text; the Solana text stays in git history and branch `solana`). Every
+rule was checked against the code (`FreelaXEscrow.sol`, `AvalancheActionAuthorizer`, payout, tax preparer, `TaxScheme`). The
+Solana-rail 4-boundary reconciliation (`UnifiedReconciliationService`) has no Avalanche path, so it is not described. The other
+`docs/business/*` files stay as Solana history and are labelled so in the README. Documentation only.
+
+## Change note (2026-11-22): operator alerts in the gateway (upgrade item 8, gateway part)
+ENGINEERING DECIDED UNDER DELEGATED AUTHORITY (reversible, report-only, default off; owner "Bắt đầu làm luôn mục 8 đi").
+`avalanche.alerts.enabled` (`AVALANCHE_ALERTS_ENABLED`, default **false**) starts `OperatorAlertMonitor`, which every
+`interval-ms` (60 s) raises: `TX_STUCK` (in-flight record older than `stuck-tx-ms`, 10 min, since submission or creation),
+`SCANNER_DEGRADED`, `SCANNER_LAG` (> 200 blocks), `PROVIDER_HEAD_DIVERGENCE` (primary vs secondary head > 20 blocks; uses the
+existing secondary provider, no new provider), `PROVIDER_UNREACHABLE`, `TX_STORE_UNREADABLE`. Output: a WARN log line on raise and
+an INFO line on clear, and `GET /api/v1/avalanche/alerts` (read-only; `enabled=false` when off). It never changes a transaction,
+cursor or ledger; details carry ids, states and numbers, never an RPC URL or error message. Thresholds are starting values, to
+calibrate. Not done: the marketplace alerts (stuck-escrow sweep, "Tiền đang ở đâu" mismatch), the dispute-deadline alert (needs
+R14 items 1/2), any push channel (e-mail, chat) to a human.
+
+## Owner decision (2026-11-22): upgrade proposal R14
+Recorded verbatim from the session (owner answers to four questions, recommended option each):
+1. **Contract v2 (R14 items 1, 2, 4): APPROVED.** A new `FreelaXEscrowV2.sol` beside v1; v1 stays unchanged and immutable. V2 adds
+   `termsHash`, a dispute deadline with a fallback arbiter snapshotted at funding (item 2 option A), and `fundWithPermit`. The
+   gateway and marketplace use v2 for new escrows. V2 may be deployed to **Fuji testnet without an external audit**; the audit
+   (item 10, O-13) stays OPEN.
+2. **Fuji deployment signer: the owner signs** with their own keystore, running the command in the session (`! <command>`); Claude
+   prepares script, manifest and verification and never sees a key. M2 is unchanged.
+3. **Items 11 to 15:** implement multi-milestone Jobs (items 5 and 14); CCTP (item 11) in LOCAL_SIMULATION only with a fake
+   attestation; items 12, 13, 15 as feasibility notes only, no code, no allow-list change.
+4. **Solana descriptions:** remove the Solana-only documents a reader sees (`docs/business/*` except README and PAYMENT_FLOW, its
+   archive, the Solana paragraph of the root README). `docs/avalanche-migration/` records stay as history; branch `solana` unchanged.
+Owner instruction: continue until every item is done and a verified Fuji contract link exists. Item 3 retention: the R14
+recommendation (a) is applied (dispute window end plus 90 days), recorded as ENGINEERING DECIDED under this instruction.
+
+## Owner decision (2026-11-22, second): Fuji signing for the running application
+Recorded from the session (owner answers, recommended option first where given):
+1. **M2 amended for one case only:** on AVALANCHE_FUJI the gateway may load **one AUTHORIZATION signer** (EIP-712 terms only;
+   by D3 it cannot move funds, resolve disputes, pause or change roles) from an encrypted keystore that the **owner** creates and
+   holds; the password comes from the operator's environment. Claude never generates, sees or stores the key. No other role,
+   no development signer and no transaction-sending signer on Fuji; Client and Freelancer sign in MetaMask.
+2. **Fuji addresses:** ARBITER = the owner's deploy wallet (also admin); FALLBACK_ARBITER and AUTH_SIGNER are two further wallets
+   the owner creates. Procedure: [phase-3/fuji-v2-deployment.md](phase-3/fuji-v2-deployment.md).
+
+## R14 implementation status (2026-11-22)
+| Item | Status |
+|---|---|
+| 1 termsHash | IMPLEMENTED (v2 contract, gateway v2 bindings, marketplace anchors the accepted fingerprint and refuses a funded escrow whose on-chain hash differs). UI "check hash" button NOT IMPLEMENTED |
+| 2 dispute deadline, fallback arbiter (option A) | IMPLEMENTED in v2 (14 days); gateway reads `disputeDueAt`. Alert "dispute due soon" NOT IMPLEMENTED |
+| 3 content-addressed evidence | IMPLEMENTED in the marketplace (V11, upload/download API, hash bound into the payload hash). UI upload NOT IMPLEMENTED; malware scan NOT IMPLEMENTED; purge NOT IMPLEMENTED (files are kept) |
+| 4 fundWithPermit | IMPLEMENTED in v2 and the gateway (permit typed data offered with the fund action; single `fundWithPermit` transaction when a permit signature is supplied). Marketplace and UI pass-through NOT IMPLEMENTED |
+| 5, 14 multi-milestone | NOT IMPLEMENTED (68 single-milestone call sites in 22 marketplace files; needs a dedicated change) |
+| 6 Fuji deployment | DONE 2026-11-22: escrow v2 `0x8Ce84118F145183E7F1076626438393C0Cc4Ae81`, verified on Snowtrace (FUJI-OBS, L-058). Gateway Fuji run and a human-signed lifecycle on Fuji NOT VALIDATED |
+| 7 CI | BLOCKED (needs a push to GitHub, hard stop; R10) |
+| 8 alerts | gateway part IMPLEMENTED (L-054) |
+| 9 fee/tax single source | DONE (L-052, L-053) |
+| 10 audit | OPEN (external, O-13); internal spec and v2 invariants added (Foundry) |
+| 11 CCTP LOCAL | NOT IMPLEMENTED |
+| 12, 13, 15 | feasibility notes DONE ([phase-3/r14-feasibility-12-13-15.md](phase-3/r14-feasibility-12-13-15.md)) |
+
+## Change note (2026-11-22): README, business docs and changelog for the Fuji deployment
+Owner request in session. README: section "Đã triển khai trên Avalanche Fuji" (verified escrow v2 link, roles, purpose, honest
+status: the web application is validated on the local stack; a full Job on Fuji is NOT VALIDATED), v2 functions, updated test
+figures (2026-11-22), the incorrect "4-boundary reconciliation" claim for the Avalanche rail replaced, roadmap updated. Business
+README and PAYMENT_FLOW describe v2 (terms hash, permit, dispute deadline, evidence files). New root `CHANGELOG.md`. Documentation only.
+
+## Owner push decision (2026-11-22)
+Owner instruction in session ("commit lại mọi thứ trên local đã làm thành 1 commit rồi push"): squash the local work of
+2026-11-22 (branch `avalanche/fee-tax-single-source`, L-052 to L-059) into one commit on top of the current `origin/master`
+(which had gained the README screenshot section), and push `master` to `origin`. README conflict resolved by keeping the remote
+"Giao diện" section and the code-accurate function table of this branch.

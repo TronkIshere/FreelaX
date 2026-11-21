@@ -36,6 +36,7 @@ class ContractSubmissionServiceTest {
     private com.marketplace.backend.client.SolanaCprClient solana;
     private ContractDisputeRepository disputes;
     private DisputeAuditRepository disputeAudit;
+    private com.marketplace.backend.repository.EvidenceFileRepository evidenceFiles;
     private ContractSubmissionService service;
     private WorkContract contract;
     private Milestone milestone;
@@ -59,11 +60,12 @@ class ContractSubmissionServiceTest {
         solana = mock(com.marketplace.backend.client.SolanaCprClient.class);
         disputes = mock(ContractDisputeRepository.class);
         disputeAudit = mock(DisputeAuditRepository.class);
+        evidenceFiles = mock(com.marketplace.backend.repository.EvidenceFileRepository.class);
         savedEvidence = new ArrayList<>();
         service = new ContractSubmissionService(contracts, milestones, jobs, submissions, evidence,
                 requirements, criteria, funding, escrows,
                 solana, mock(com.marketplace.backend.client.PaymentBackendClient.class), disputes, disputeAudit,
-                mock(NotificationService.class), new BusinessDayClock(), new ObjectMapper());
+                mock(NotificationService.class), new BusinessDayClock(), new ObjectMapper(), evidenceFiles);
 
         contract = new WorkContract();
         contract.setId(UUID.randomUUID());
@@ -227,6 +229,24 @@ class ContractSubmissionServiceTest {
                 .isInstanceOf(ApplicationException.class)
                 .extracting(ex -> ((ApplicationException) ex).getErrorCode())
                 .isEqualTo(ErrorCode.SUBMISSION_NOT_FUNDED);
+    }
+
+    @Test
+    void aContentHashMustBeAnUploadedFileAndIsBoundIntoThePayloadHash() {
+        String sha = "ab".repeat(32);
+        var withFile = request();
+        withFile.getDeliverables().get(0).setContentSha256(sha);
+        assertThatThrownBy(() -> service.submit(contract.getFreelancerId(), contract.getId(), "submit-f", withFile))
+                .isInstanceOf(ApplicationException.class)
+                .extracting(ex -> ((ApplicationException) ex).getErrorCode())
+                .isEqualTo(ErrorCode.SUBMISSION_EVIDENCE_INVALID);
+
+        when(evidenceFiles.existsByContractIdAndSha256(contract.getId(), sha)).thenReturn(true);
+        var result = service.submit(contract.getFreelancerId(), contract.getId(), "submit-f", withFile);
+        assertThat(result.getDeliverables().get(0).contentSha256()).isEqualTo(sha);
+        assertThat(savedEvidence.get(0).getContentSha256()).isEqualTo(sha);
+        assertThat(service.escrowPayloadHash(contract.getId(), withFile))
+                .isNotEqualTo(service.escrowPayloadHash(contract.getId(), request()));
     }
 
     @Test

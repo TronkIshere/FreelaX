@@ -366,7 +366,9 @@ public class AvalancheEscrowServiceImpl implements AvalancheEscrowService {
     private Effect applyFunding(WorkContract contract, Milestone milestone, EscrowSnapshot chain, NeutralEscrowStatus status) {
         boolean consistent = status == NeutralEscrowStatus.FUNDED && chain.amountBaseUnits().equals(baseUnits(contract.getBudgetUsd()))
                 && chain.client().equalsIgnoreCase(authorizer.walletAddress(contract.getClientUserId()))
-                && chain.freelancer().equalsIgnoreCase(authorizer.walletAddress(contract.getFreelancerId()));
+                && chain.freelancer().equalsIgnoreCase(authorizer.walletAddress(contract.getFreelancerId()))
+                // R14 item 1: an escrow v2 anchors the accepted terms; a different hash on chain is a mismatch, never applied
+                && (chain.termsHash() == null || chain.termsHash().equalsIgnoreCase(authorizer.termsHash(contract)));
         if (!consistent) {
             return Effect.MISMATCH;
         }
