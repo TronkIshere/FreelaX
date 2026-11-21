@@ -804,3 +804,8 @@ is given), and the automated drivers. UI labels were checked against the fronten
 ## Owner push decision (2026-11-21, fourth)
 Owner instruction in session ("push đi"): fast-forward `master` to branch `avalanche/readme-e2e-guide` (README end-to-end
 guide, `9d63738`) and push `master` to `origin`, as with the previous README changes. Documentation only.
+
+## Owner push decision (2026-11-21, fifth)
+Owner instruction in session ("push đi, push vào master đi"): commit directly on `master` the README rewrite of the
+"Giao diện" section (`756d28d`: screenshots linked from `pics/` instead of the missing `docs/images/readme/`, with a
+description per screen) and push `master` to `origin`. Documentation only.
