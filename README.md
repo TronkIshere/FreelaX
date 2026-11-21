@@ -154,7 +154,7 @@ Hợp đồng on-chain quyết định **tiền, trạng thái escrow, hạn, b�
 | Avalanche Gateway (Testcontainers + Anvil thật) | 132 test, 0 lỗi, 3 test tùy chọn bỏ qua |
 | Marketplace / Payment / MISA | 472 / 72 / 26 |
 | Frontend (Vitest) | 33 file, 903 test |
-| Toàn stack Docker Compose | Kịch bản `drive`: **PASS** 2026-11-22 ([evidence](docs/avalanche-migration/phase-2/evidence/compose-avalanche-20261122-v2/)); `browser` (15 bước) và `outage` (9 bước: sập gateway, RPC, chain, backend, DB): **PASS** 2026-11-12 ([evidence](docs/avalanche-migration/phase-2/evidence/compose-avalanche-20261112/)) |
+| Toàn stack Docker Compose | `drive` (52 bước: liên kết ví, nạp bằng permit, hash điều khoản trên chuỗi khớp fingerprint, tệp bằng chứng tải lên và kiểm hash, giải ngân, chi trả, hoàn tiền thỏa thuận, escrow bị kẹt, tất toán tranh chấp, quyết định Admin, arbiter), `browser` (16 bước trên trình duyệt thật), `outage` (10 bước: sập gateway, RPC, chain, backend, DB, giao dịch treo và bị hoàn tác): **PASS** 2026-11-22 ([evidence](docs/avalanche-migration/phase-2/evidence/compose-avalanche-20261122-e2e/)) |
 | Avalanche Fuji | Triển khai, xác minh mã nguồn trên Snowtrace và đọc lại cấu hình trên chuỗi: **xong** ([bằng chứng](docs/avalanche-migration/phase-3/evidence/FUJI-OBS-escrow-v2-deployment-20261122.md)) |
 | MetaMask thật | Liên kết ví, nạp escrow, giải ngân, theo dõi tới `finalized`: **PASS** ([evidence](docs/avalanche-migration/phase-2/evidence/LOCAL_SIMULATION-b7-metamask-20261120.json)) |
 | Phân tích tĩnh | Slither, kết quả đã phân loại ([output](docs/avalanche-migration/phase-2/evidence/slither-escrow-2026-11-03.txt)) |

@@ -204,7 +204,13 @@ class JobAccessAndDiscoveryServiceImplTest {
         verify(contractRepository).save(org.mockito.ArgumentMatchers.argThat(contract ->
                 contract.getStatus() == ContractStatus.PENDING_FUNDING
                         && contract.getBudgetUsd().compareTo(job.getBudgetUsd()) == 0
-                        && contract.getPaymentNetworkId() == null));
+                        && contract.getPaymentNetworkId() == null
+                        // R14 item 1: the job terms (deliverables and criteria included) are fingerprinted at assignment
+                        && contract.getAcceptedTermsFingerprint() != null
+                        && contract.getAcceptedTermsFingerprint().matches("[0-9a-f]{64}")));
+        String recorded = service.escrowTermsFingerprint(job);
+        deliverable.setDescription("Changed after assignment");
+        assertThat(service.escrowTermsFingerprint(job)).as("deliverables are part of the anchored terms").isNotEqualTo(recorded);
         verify(milestoneRepository).save(org.mockito.ArgumentMatchers.argThat(milestone ->
                 milestone.getStatus() == MilestoneStatus.PENDING_FUNDING
                         && "USD".equals(milestone.getCurrency())));

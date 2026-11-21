@@ -121,6 +121,8 @@ export interface ContractSummary {
   paymentRail?: 'SIMULATED' | 'SOLANA_ESCROW' | 'PARTNER_ESCROW_MOCK' | 'UNIFIED_USDC_PAYOUT';
   /** Escrow chain network (null on legacy Solana rails); added for per-record chain labels (A7). */
   paymentNetworkId?: string | null;
+  /** R14 item 1: fingerprint of the terms recorded at assignment (hex), anchored on chain by the escrow. */
+  termsFingerprint?: string | null;
   milestoneId: string | null;
   milestoneStatus: string | null;
   amount: DecimalValue;

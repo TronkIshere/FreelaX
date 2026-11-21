@@ -26,4 +26,6 @@ public class ContractSummaryResponse {
     int revisionsUsed;
     List<RequirementResponse> deliverables;
     List<RequirementResponse> acceptanceCriteria;
+    /** R14 item 1: SHA-256 fingerprint (hex) of the terms recorded at assignment; escrow v2 anchors it on chain. */
+    String termsFingerprint;
 }

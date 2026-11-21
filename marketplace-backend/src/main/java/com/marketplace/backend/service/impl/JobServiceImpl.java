@@ -226,6 +226,10 @@ public class JobServiceImpl implements JobService {
         if (Integer.valueOf(1).equals(job.getPaymentFlowVersion())) {
             contract.setAcceptedTermsFingerprint(request.getAcceptedTermsFingerprint());
             contract.setClientTermsAcceptedAt(Instant.now());
+        } else {
+            // R14 item 1: every other contract records the fingerprint of the job terms it was assigned on (deliverables and
+            // acceptance criteria included), so the escrow anchors the full terms on chain, not only price and dates
+            contract.setAcceptedTermsFingerprint(escrowTermsFingerprint(job));
         }
         primaryRailPolicy.applyToNewContract(contract); // P3-C2: new contracts only; AVALANCHE is the default (owner decision 2026-11-12), SOLANA changes nothing
         workContractRepository.save(contract);
@@ -896,7 +900,16 @@ public class JobServiceImpl implements JobService {
     }
 
     private String termsFingerprint(Job job) {
-        StringBuilder canonical = new StringBuilder("UNIFIED_USDC_PAYOUT|terms-v2|mock-usdc-1:1|vnd-25000|fee-3pct|tax-after-fee-10pct|refund-full|funding-48h");
+        return termsFingerprint(job, "UNIFIED_USDC_PAYOUT|terms-v2|mock-usdc-1:1|vnd-25000|fee-3pct|tax-after-fee-10pct|refund-full|funding-48h");
+    }
+
+    /** R14 item 1: the canonical job terms of an escrow contract (same length-prefixed serialization, its own domain prefix). */
+    String escrowTermsFingerprint(Job job) {
+        return termsFingerprint(job, "FREELAX_ESCROW_TERMS|v1");
+    }
+
+    private String termsFingerprint(Job job, String domain) {
+        StringBuilder canonical = new StringBuilder(domain);
         appendTerm(canonical, job.getId());
         appendTerm(canonical, job.getClientUserId());
         appendTerm(canonical, job.getTitle());
@@ -1015,6 +1028,7 @@ public class JobServiceImpl implements JobService {
                 .id(contract.getId()).status(contract.getStatus().name())
                 .paymentRail(contract.getPaymentRail() == null ? "SIMULATED" : contract.getPaymentRail())
                 .paymentNetworkId(contract.getPaymentNetworkId())
+                .termsFingerprint(contract.getAcceptedTermsFingerprint())
                 .milestoneId(milestone != null ? milestone.getId() : null)
                 .milestoneStatus(milestone != null ? milestone.getStatus().name() : null)
                 .amount(milestone != null ? milestone.getAmount() : contract.getBudgetUsd())

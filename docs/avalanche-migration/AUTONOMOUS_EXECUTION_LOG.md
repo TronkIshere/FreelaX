@@ -735,3 +735,13 @@ original reasoning. Do not add routine progress entries.
 ### L-059: Documentation of the Fuji deployment and the R14 changes (2026-11-22)
 - **Authority:** owner request in session. **Change:** `README.md`, `CHANGELOG.md` (new), `docs/business/README.md`,
   `docs/business/PAYMENT_FLOW.md`; relative links checked to exist. **Results:** documentation only; no suite affected, none run.
+
+### L-060: Full E2E of every step, one defect fixed (2026-11-22)
+- **Authority:** owner "test E2E toàn bộ các khâu, và vá lại lỗi vặt nếu có", then one commit pushed to `master`.
+- **Change:** `drive.mjs` flow 1c (permit funding with one transaction, on-chain terms hash equal to the contract fingerprint,
+  content-addressed evidence with negative checks, release). Defect: with `payment-flow.cutover-enabled=false` (the Avalanche
+  stacks) a contract stored no terms fingerprint, so the anchored hash covered price and dates only and the UI had nothing to
+  compare. Fix: `JobServiceImpl` records `escrowTermsFingerprint(job)` (domain `FREELAX_ESCROW_TERMS|v1`, deliverables and criteria
+  included) on every non-unified contract at assignment; `ContractSummaryResponse.termsFingerprint`; the panel compares it.
+- **Results:** JDK 17 reactor payment 72 / marketplace 472 / misa 26, 0 failures; frontend 33 files / 903; compose
+  `drive` (52 lines) `browser` (16) `outage` (10) **PASS** (evidence `phase-2/evidence/compose-avalanche-20261122-e2e/`).

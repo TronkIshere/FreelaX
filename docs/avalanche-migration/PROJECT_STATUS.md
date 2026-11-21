@@ -887,3 +887,8 @@ Owner instruction in session ("commit lại mọi thứ trên local đã làm th
 2026-11-22 (branch `avalanche/fee-tax-single-source`, L-052 to L-059) into one commit on top of the current `origin/master`
 (which had gained the README screenshot section), and push `master` to `origin`. README conflict resolved by keeping the remote
 "Giao diện" section and the code-accurate function table of this branch.
+
+## Owner push decision (2026-11-22, second)
+Owner instruction in session ("Nếu như có lỗi, tự động sửa, và khi mọi thứ xong hết, commit tất cả thành một 1 commit và push
+thẳng lên master"): the E2E run, the terms-fingerprint fix (L-060) and its evidence are committed as one commit on `master` and
+pushed to `origin`.

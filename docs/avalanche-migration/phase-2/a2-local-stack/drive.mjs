@@ -8,10 +8,13 @@
 // (4) R12: two more contracts, disputed on chain and settled by both parties' own signatures (RELEASE, then REFUND), with the
 // negative checks (no signature, one signature, non-party, wrong digest, forged signature, mutual refund while Disputed);
 // (5) administrator decision and arbiter resolution of a Disputed escrow (a different workflow from the two-party settlement):
-// the dev-profile seed administrator claims and decides, then triggers the gateway's ephemeral LOCAL arbiter signer.
+// the dev-profile seed administrator claims and decides, then triggers the gateway's ephemeral LOCAL arbiter signer;
+// (6) R14 on escrow v2: funding with ONE EIP-2612 permit signature and one transaction, the accepted terms anchored on chain
+// (termsHash equals the accepted fingerprint), and a content-addressed evidence file uploaded, bound into the submission,
+// downloaded and re-hashed by the client, then release.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const { MARKET, GATEWAY, GATEWAY_KEY, ANVIL, OUT, ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
 if (!MARKET || !GATEWAY || !GATEWAY_KEY || !ANVIL || !OUT || !ADMIN_EMAIL || !ADMIN_PASSWORD) throw new Error('run through run.sh');
@@ -214,6 +217,9 @@ async function main() {
   if (reuse !== 'REFUSED' || again.outcome !== 'EXISTING') throw new Error('a completed payout could be reused');
   record('completed payout cannot be reused', { transferReuse: reuse, secondRequest: again.outcome });
 
+  // ---- flow 1c (R14): permit funding, anchored terms, content-addressed evidence ---------------------------------------
+  await permitTermsAndEvidenceFlow(client, freelancer, clientWallet, freelancerWallet);
+
   // ---- flow 2: fund -> two-party wallet mutual refund (F13) ---------------------------------------------------------
   const c2 = await newContract(client, freelancer, 'A2 mutual refund flow');
   record('contract 2 on the Avalanche rail', c2);
@@ -276,6 +282,79 @@ async function main() {
 }
 
 const refused = promise => promise.then(() => 'ACCEPTED', e => 'REFUSED: ' + String(e.message).slice(0, 160));
+
+async function permitTermsAndEvidenceFlow(client, freelancer, clientWallet, freelancerWallet) {
+  const c = await newContract(client, freelancer, 'A2 permit, terms and evidence flow');
+  record('R14 contract on the Avalanche rail', c);
+  await call(GATEWAY, '/api/v1/avalanche/assets/faucet', { method: 'POST', internal: true, body: { address: clientWallet.address, amount: '5000000' } });
+
+  // item 4: the first prepare offers the permit typed data; the client signs it; the second prepare returns ONE transaction
+  const input = { idempotencyKey: randomUUID() };
+  const offer = await market(`/contracts/${c.contractId}/avalanche/actions/fund/prepare`, { method: 'POST', token: client.token, body: input });
+  const permitData = offer.typedData ? JSON.parse(offer.typedData) : null;
+  if (permitData?.primaryType !== 'Permit') throw new Error('escrow v2 fund did not offer a permit: ' + String(offer.typedData).slice(0, 120));
+  const permitSignature = cast(['wallet', 'sign', '--private-key', clientWallet.key, '--data', offer.typedData]);
+  Object.assign(input, { permitSignature, permitDeadline: Number(permitData.message.deadline) });
+  const single = await market(`/contracts/${c.contractId}/avalanche/actions/fund/prepare`, { method: 'POST', token: client.token, body: input });
+  if (single.transactions.length !== 1) throw new Error('permit funding prepared ' + single.transactions.length + ' transactions');
+  const allowanceBefore = cast(['call', ...rpc, permitData.domain.verifyingContract, 'allowance(address,address)(uint256)', clientWallet.address, permitData.message.spender]);
+  const fundHash = sendPrepared(clientWallet, single.transactions[0]);
+  await market(`/contracts/${c.contractId}/avalanche/actions/fund/transactions`, { method: 'POST', token: client.token, body: { txHash: fundHash, input } });
+  const funded = await awaitApplied(client, c.contractId, 'fund');
+  record('R14 funded with one permit signature and one transaction', { ...funded, transactions: single.transactions.length,
+    approvalSentBefore: allowanceBefore.split(' ')[0] !== '0' });
+
+  // item 1: the escrow anchors the accepted terms; the marketplace applied the funding only because the hashes match
+  const view = await market(`/contracts/${c.contractId}/avalanche`, { token: client.token });
+  const job = await market(`/marketplace/jobs/${c.jobId}`, { token: client.token });
+  const fingerprint = job.contract?.termsFingerprint ?? job.localPaymentTerms?.fingerprint ?? null;
+  const termsHash = view.chain?.termsHash ?? null;
+  if (!/^0x[0-9a-f]{64}$/.test(termsHash ?? '')) throw new Error('no terms hash on chain: ' + termsHash);
+  if (!fingerprint || termsHash !== '0x' + fingerprint) throw new Error('the anchored terms hash is not the contract terms fingerprint: ' + fingerprint);
+  record('R14 accepted terms anchored on chain', { termsHash, contractTermsFingerprint: fingerprint, matches: true });
+
+  // item 3: content-addressed evidence; the client cannot upload; the freelancer's file is bound into the submission
+  const bytes = new TextEncoder().encode('%PDF-1.4 A2 demonstration evidence ' + randomUUID());
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  const upload = async party => {
+    const form = new FormData();
+    form.append('file', new Blob([bytes], { type: 'application/pdf' }), 'a2-evidence.pdf');
+    const res = await fetch(`${MARKET}/api/v1/contracts/${c.contractId}/evidence-files`, { method: 'POST', headers: { Authorization: 'Bearer ' + party.token }, body: form });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`upload -> ${res.status}: ${text.slice(0, 200)}`);
+    return JSON.parse(text).data;
+  };
+  const byClient = await refused(upload(client));
+  if (!byClient.startsWith('REFUSED')) throw new Error('the client could upload delivery evidence');
+  const stored = await upload(freelancer);
+  if (stored.sha256 !== sha) throw new Error('the stored hash is not the SHA-256 of the bytes');
+  const requirement = job.contract?.deliverables?.[0]?.id;
+  const submission = await market(`/contracts/${c.contractId}/submissions`, { method: 'POST', token: freelancer.token,
+    headers: { 'Idempotency-Key': 'a2-r14-' + randomUUID() },
+    body: { summary: 'A2 delivery with a content-addressed file.',
+      deliverables: [{ requirementId: requirement, url: 'https://example.test/a2-r14', description: 'A2 artefact', contentSha256: sha }] } });
+  if (submission.deliverables?.[0]?.contentSha256 !== sha) throw new Error('the submission did not record the content hash');
+  const unknown = await refused(market(`/contracts/${c.contractId}/submissions`, { method: 'POST', token: freelancer.token,
+    headers: { 'Idempotency-Key': 'a2-r14-' + randomUUID() },
+    body: { summary: 'unknown file', deliverables: [{ requirementId: requirement, url: 'https://example.test/x', description: 'x', contentSha256: 'ab'.repeat(32) }] } }));
+  const download = await fetch(`${MARKET}/api/v1/contracts/${c.contractId}/evidence-files/${sha}`, { headers: { Authorization: 'Bearer ' + client.token } });
+  const downloaded = new Uint8Array(await download.arrayBuffer());
+  const recomputed = createHash('sha256').update(downloaded).digest('hex');
+  if (!download.ok || recomputed !== sha) throw new Error('the client could not download the file with the recorded hash');
+  const stranger = await user('CLIENT');
+  const strangerDownload = await fetch(`${MARKET}/api/v1/contracts/${c.contractId}/evidence-files/${sha}`, { headers: { Authorization: 'Bearer ' + stranger.token } });
+  if (strangerDownload.ok) throw new Error('a non-party could download the evidence');
+  record('R14 content-addressed evidence', { sha256: sha, uploadByClient: byClient, unknownHashSubmission: unknown,
+    clientRecomputedHashMatches: true, contentDisposition: download.headers.get('content-disposition'), nonPartyDownload: strangerDownload.status });
+
+  await walletAction(freelancer, freelancerWallet, c.contractId, 'submit', { submissionId: submission.id });
+  record('R14 submission with the file hash anchored on chain', await awaitApplied(freelancer, c.contractId, 'submit'));
+  await walletAction(client, clientWallet, c.contractId, 'release');
+  const released = await awaitApplied(client, c.contractId, 'release');
+  const after = await contractState(client, c.jobId);
+  if (after.contract !== 'COMPLETED' || after.milestone !== 'RELEASED') throw new Error('R14 flow did not complete');
+  record('R14 release applied', { ...released, ...after });
+}
 
 async function openDisputedEscrow(client, freelancer, clientWallet, freelancerWallet, title, tag) {
   const c = await newContract(client, freelancer, title);

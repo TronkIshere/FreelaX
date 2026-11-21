@@ -43,12 +43,21 @@ Chi tiết từng bước, quyết định của chủ dự án và kết quả 
 - README: phần "Đã triển khai trên Avalanche Fuji", chức năng v2, số liệu kiểm thử mới.
 - Bản nghiên cứu khả thi eERC, webhook Data API, FreelaX L1 (chưa có code).
 
+### E2E toàn bộ các khâu (2026-11-22)
+- Kịch bản `drive` thêm luồng: nạp bằng một chữ ký permit và một giao dịch, hash điều khoản trên chuỗi phải bằng fingerprint
+  của hợp đồng, tệp bằng chứng (Client không được tải lên, hash lạ bị từ chối, người ngoài không tải về được, Client tải về và
+  tính lại hash), rồi giải ngân.
+- Lỗi tìm thấy và đã sửa: khi không bật luồng thanh toán cũ, hợp đồng không lưu fingerprint điều khoản, nên hash neo trên chuỗi
+  chỉ gồm giá và hạn (thiếu sản phẩm bàn giao và tiêu chí nghiệm thu), và giao diện không có gì để so. Giờ mọi hợp đồng lưu
+  fingerprint của toàn bộ điều khoản Job lúc giao việc; thông tin hợp đồng trả về fingerprint này để giao diện so với chuỗi.
+- `drive` (52 bước), `browser` (16), `outage` (10): **PASS** trên toàn stack Docker Compose.
+
 ### Kiểm thử (build sạch, 2026-11-22)
 Foundry 98 pass · Gateway 132 (0 lỗi, 3 tùy chọn bỏ qua) · Marketplace / Payment / MISA 472 / 72 / 26 · Frontend 33 file / 903 ·
 Docker Compose `drive` trên v2: PASS.
 
 ### Chưa làm hoặc chưa kiểm
 - Chưa chạy trọn một Job trên Fuji (gateway với keystore, MetaMask, test USDC của Circle).
-- Luồng permit và tải tệp bằng chứng mới kiểm bằng unit test, chưa kiểm bằng MetaMask thật và chưa có trong kịch bản `drive`.
+- Luồng permit và tệp bằng chứng đã có trong kịch bản `drive` và ví giả lập trên trình duyệt; chưa thử bằng MetaMask thật.
 - Hợp đồng v2 chưa có audit độc lập. Tệp bằng chứng chưa có quét mã độc và chưa có job xóa theo hạn lưu trữ.
 - Nhiều milestone trong một Job, CCTP, CI (cần push lên GitHub) chưa làm.
