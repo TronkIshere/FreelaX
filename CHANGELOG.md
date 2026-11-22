@@ -10,6 +10,7 @@ Chi tiết từng bước, quyết định của chủ dự án và kết quả 
 - **FreelaXEscrowV2 trên Fuji** (chain 43113): `0x8Ce84118F145183E7F1076626438393C0Cc4Ae81`, mã nguồn xác minh trên
   [Snowtrace](https://testnet.snowtrace.io/address/0x8Ce84118F145183E7F1076626438393C0Cc4Ae81/contract/43113/code?chainid=43113).
   Chủ dự án ký triển khai bằng keystore của mình. Token: USDC test của Circle trên Fuji.
+- **Chuyển ứng dụng sang Fuji**: file `docker-compose.fuji.yml` khởi động lại riêng gateway trên hợp đồng Fuji, hướng dẫn ở README mục 7.
 
 ### Hợp đồng (`avalanche-contracts`)
 - Thêm `FreelaXEscrowV2.sol` cạnh v1 (v1 không đổi):

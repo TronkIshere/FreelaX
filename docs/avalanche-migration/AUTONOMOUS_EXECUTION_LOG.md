@@ -745,3 +745,12 @@ original reasoning. Do not add routine progress entries.
   included) on every non-unified contract at assignment; `ContractSummaryResponse.termsFingerprint`; the panel compares it.
 - **Results:** JDK 17 reactor payment 72 / marketplace 472 / misa 26, 0 failures; frontend 33 files / 903; compose
   `drive` (52 lines) `browser` (16) `outage` (10) **PASS** (evidence `phase-2/evidence/compose-avalanche-20261122-e2e/`).
+
+### L-061: README guide to switch the running stack to the Fuji escrow (2026-11-22)
+- **Authority:** owner "Ghi thêm hướng dẫn đổi môi trường đó nữa, ở chỗ phù hợp trong readme rồi push".
+- **Change:** new overlay `phase-2/compose-avalanche/docker-compose.fuji.yml` (gateway only: AVALANCHE_FUJI, the two allow-listed
+  RPC hosts, manifest `AVALANCHE_FUJI.json`, dev signers off, owner's auth-signer keystore mounted read-only, password from the
+  owner's shell, compose refuses to start without it); README "Dành cho ban giám khảo" section 7. Same settings as
+  `phase-3/fuji-v2-deployment.md` section 4. No code change.
+- **Results:** `docker compose config` with the overlay and dummy values renders the Fuji gateway settings and fails closed without
+  the password. **NOT VALIDATED:** the gateway was not started against Fuji (needs the owner's keystore password); no Job run on Fuji.

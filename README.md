@@ -248,6 +248,35 @@ bash docs/avalanche-migration/phase-2/compose-avalanche/start-dev.sh drive.mjs o
 - `outage.mjs`: giả lập sự cố bằng Docker: dừng gateway, tạm dừng RPC, khởi động lại chain và backend, dừng database, giao dịch treo, giao dịch bị hoàn tác; kiểm tra hệ thống phục hồi mà không chi trùng.
 - `browser.mjs`: kịch bản trên trình duyệt thật, cần thêm `PLAYWRIGHT_CORE` (xem [local-runbook](docs/avalanche-migration/phase-2/local-runbook.md)).
 
+### 7. Chuyển sang hợp đồng trên Fuji
+
+Lệnh ở mục 2 luôn chạy trên **Anvil local** với hợp đồng vừa triển khai; nó không dùng tới hợp đồng trên Fuji. Muốn ứng dụng làm việc với [hợp đồng escrow trên Fuji](https://testnet.snowtrace.io/address/0x8Ce84118F145183E7F1076626438393C0Cc4Ae81/contract/43113/code?chainid=43113), chỉ cần khởi động lại **gateway** bằng file [`docker-compose.fuji.yml`](docs/avalanche-migration/phase-2/compose-avalanche/docker-compose.fuji.yml). Các service khác giữ nguyên. File này làm 4 việc:
+
+- trỏ gateway tới RPC Fuji (`api.avax-test.network`, dự phòng `publicnode.com`);
+- đọc manifest [`AVALANCHE_FUJI.json`](avalanche-contracts/deployments/AVALANCHE_FUJI.json);
+- tắt signer phát triển;
+- nạp keystore **auth-signer**, khóa chỉ ký điều khoản và không chuyển được tiền.
+
+Chạy trong Git Bash, từ thư mục gốc, ngay sau `start-dev.sh` và trước khi tạo Job:
+
+```bash
+export FUJI_KEYSTORE_DIR="$HOME/.freelax-fuji-keystores"        # thư mục chứa keystore auth-signer, nằm ngoài repo
+read -rsp "auth-signer password: " AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PASSWORD; echo
+export AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PASSWORD
+D=docs/avalanche-migration/phase-2/compose-avalanche
+docker compose -p fxav -f docker-compose.yml -f $D/docker-compose.anvil.yml -f $D/docker-compose.fuji.yml \
+  --env-file .avalanche-dev/env --profile avalanche up -d --no-deps --force-recreate avalanche-integration
+curl -s http://127.0.0.1:9194/api/v1/avalanche/status      # environment AVALANCHE_FUJI, chain 43113
+```
+
+Khi khởi động, gateway tự kiểm tra hợp đồng trong manifest: mã đã triển khai, token, decimals và địa chỉ auth-signer. Chỉ cần một điểm không khớp là gateway không chạy, nên không thể vô tình trỏ sang chain khác hay Mainnet. Muốn quay về Anvil, chạy lại `start-dev.sh`.
+
+Trên Fuji:
+
+- MetaMask dùng mạng **Avalanche Fuji C-Chain** (chain ID `43113`). Ví Client và ví Freelancer cần testnet AVAX ([faucet](https://core.app/tools/testnet-faucet/)), ví Client cần thêm USDC test của Circle ([faucet.circle.com](https://faucet.circle.com)). Lệnh cấp coin ở mục 4 chỉ dùng cho Anvil.
+- Hai bên tự ký mọi giao dịch trong MetaMask. Arbiter là ví triển khai, phân xử tranh chấp bằng ví của mình ([quy trình](docs/avalanche-migration/phase-3/fuji-v2-deployment.md)).
+- Mọi giao dịch đều tra được trên [Snowtrace testnet](https://testnet.snowtrace.io).
+
 ## Lộ trình
 
 | Hạng mục | Hướng phát triển |

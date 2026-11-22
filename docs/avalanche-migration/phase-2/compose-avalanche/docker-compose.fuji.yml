@@ -1,0 +1,17 @@
+# Switches ONLY the gateway of a running compose stack from Anvil to the FreelaX escrow on Avalanche Fuji (43113), as in
+# phase-3/fuji-v2-deployment.md section 4. Mainnet is impossible (the gateway refuses any other chain). Usage: README "Chạy trên Fuji".
+# The owner's AUTH_SIGNER keystore is mounted read-only from outside the repository; the password comes from the owner's shell.
+services:
+  avalanche-integration:
+    environment:
+      AVALANCHE_ENVIRONMENT: AVALANCHE_FUJI
+      AVALANCHE_RPC_PRIMARY_URL: https://api.avax-test.network/ext/bc/C/rpc
+      AVALANCHE_RPC_SECONDARY_URL: https://avalanche-fuji-c-chain-rpc.publicnode.com
+      AVALANCHE_RPC_MIN_GAP_MS: 1000
+      AVALANCHE_DEPLOYMENT_MANIFEST: /deployments/AVALANCHE_FUJI.json
+      AVALANCHE_SIGNERS_ENABLED: "false"   # development signers are LOCAL only; mutually exclusive with the keystore below
+      AVALANCHE_FUJI_AUTHORIZATION_ENABLED: "true"
+      AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PATH: /keystores/${FUJI_AUTH_KEYSTORE_FILE:-auth-signer}
+      AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PASSWORD: ${AVALANCHE_FUJI_AUTHORIZATION_KEYSTORE_PASSWORD:?type the auth-signer keystore password into your own shell}
+    volumes:
+      - ${FUJI_KEYSTORE_DIR:?set FUJI_KEYSTORE_DIR to the folder holding the auth-signer keystore}:/keystores:ro
