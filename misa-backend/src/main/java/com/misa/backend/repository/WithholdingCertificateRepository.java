@@ -16,7 +16,5 @@ public interface WithholdingCertificateRepository extends JpaRepository<Withhold
 
     Optional<WithholdingCertificate> findByPayoutTransactionPlatformPayoutId(String platformPayoutId);
 
-    boolean existsByPayoutTransactionId(UUID payoutTransactionId);
-
     long countByCertificateNumberIsNotNull();
 }

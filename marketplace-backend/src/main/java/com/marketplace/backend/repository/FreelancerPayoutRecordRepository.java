@@ -1,7 +1,6 @@
 package com.marketplace.backend.repository;
 
 import com.marketplace.backend.entity.FreelancerPayoutRecord;
-import com.marketplace.backend.entity.OffRampStatus;
 import com.marketplace.backend.entity.OnRampStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -14,12 +13,8 @@ public interface FreelancerPayoutRecordRepository extends JpaRepository<Freelanc
 
     Optional<FreelancerPayoutRecord> findByJobId(UUID jobId);
 
-    List<FreelancerPayoutRecord> findByFreelancerId(UUID freelancerId);
-
     List<FreelancerPayoutRecord> findByOnRampStatusIn(Collection<OnRampStatus> statuses);
 
     List<FreelancerPayoutRecord> findByOnRampStatus(OnRampStatus status);
-
-    List<FreelancerPayoutRecord> findByOnRampStatusAndOffRampStatus(OnRampStatus onRampStatus, OffRampStatus offRampStatus);
 
 }

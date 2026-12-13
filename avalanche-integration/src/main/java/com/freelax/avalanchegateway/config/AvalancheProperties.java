@@ -12,10 +12,6 @@ public record AvalancheProperties(AvalancheEnvironment environment, Rpc rpc, Sig
     public record Signers(boolean enabled) {
     }
 
-    public boolean signersEnabled() {
-        return signers != null && signers.enabled();
-    }
-
     public record Rpc(Provider primary, Provider secondary, int timeoutMs, int minGapMs) {
     }
 

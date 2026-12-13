@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface EscrowActionIntentRepository extends JpaRepository<EscrowActionIntent, UUID> {
-    Optional<EscrowActionIntent> findByBuildSessionId(String buildSessionId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<EscrowActionIntent> findWithLockById(UUID id);
     Optional<EscrowActionIntent> findFirstByContractIdAndActionAndPartialTransactionIsNotNullAndSignatureIsNullOrderByCreatedAtDesc(

@@ -54,18 +54,6 @@ internal:
   api:
     key: ${INTERNAL_API_KEY}
 
-bofa:
-  fee:
-    commercial-fee-rate: ${BOFA_FEE_RATE:0.044}
-    fixed-fee-usd: ${BOFA_FIXED_FEE_USD:0.30}
-    fx-spread-rate: ${BOFA_FX_SPREAD:0.035}
-  checkout:
-    client-id: ${BOFA_CLIENT_ID:}
-    client-secret: ${BOFA_CLIENT_SECRET:}
-    currency: ${BOFA_CURRENCY:USD}
-    return-url: ${BOFA_RETURN_URL:http://localhost:${server.port:9190}/api/v1/bofa/checkout/return}
-    cancel-url: ${BOFA_CANCEL_URL:http://localhost:${server.port:9190}/api/v1/bofa/checkout/cancel}
-
 springdoc:
   api-docs:
     path: /api-docs

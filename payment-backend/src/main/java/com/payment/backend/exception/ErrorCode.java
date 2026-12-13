@@ -25,17 +25,11 @@ public enum ErrorCode {
     INVALID_OTP(2012, "Mã OTP không đúng hoặc đã hết hạn", HttpStatus.BAD_REQUEST),
     PASSWORD_NOT_MATCH(2013, "Mật khẩu xác nhận không khớp", HttpStatus.BAD_REQUEST),
 
-    PAYEE_NOT_FOUND(3000, "Không tìm thấy hồ sơ nhận tiền BofA: %s", HttpStatus.NOT_FOUND),
-    PAYOUT_NOT_FOUND(3001, "Không tìm thấy giao dịch payout: %s", HttpStatus.NOT_FOUND),
-    DUPLICATE_PLATFORM_PAYOUT_ID(3002, "Mã payout đã tồn tại: %s", HttpStatus.CONFLICT),
     INVALID_TRANSACTION_STATUS(3003, "Trạng thái giao dịch không cho phép thao tác này", HttpStatus.CONFLICT),
     CHECKOUT_ORDER_NOT_FOUND(3004, "Không tìm thấy giao dịch thanh toán: %s", HttpStatus.NOT_FOUND),
     INVALID_CHECKOUT_ORDER_STATUS(3005, "Trạng thái giao dịch thanh toán không cho phép thao tác này", HttpStatus.CONFLICT),
-    BOFA_ORDER_FAILED(3006, "Giao dịch BofA thất bại: %s", HttpStatus.BAD_GATEWAY),
-    PAYEE_NOT_ACTIVE(3007, "Hồ sơ nhận tiền BofA chưa được kích hoạt: %s", HttpStatus.CONFLICT),
     PAYOUT_RELEASE_NOT_FOUND(3008, "Không tìm thấy giao dịch giải ngân: %s", HttpStatus.NOT_FOUND),
     PAYOUT_ALREADY_RELEASED(3009, "Giao dịch thanh toán này đã được giải ngân: %s", HttpStatus.CONFLICT),
-    BOFA_PAYOUT_FAILED(3010, "Giải ngân BofA thất bại: %s", HttpStatus.BAD_GATEWAY),
     INSUFFICIENT_BALANCE(3011, "Số dư ledger nội bộ không đủ cho tài khoản: %s", HttpStatus.CONFLICT),
     RELEASE_AMOUNT_MISMATCH(3012, "Giá trị giải ngân không khớp giao dịch đã capture", HttpStatus.CONFLICT),
     RELEASE_CURRENCY_MISMATCH(3013, "Giao dịch capture chỉ hỗ trợ USD", HttpStatus.CONFLICT),
@@ -49,12 +43,7 @@ public enum ErrorCode {
     REFUND_CURRENCY_MISMATCH(3021, "Hoàn tiền chỉ hỗ trợ USD", HttpStatus.CONFLICT),
     REFUND_PAYER_LEDGER_MISSING(3022, "Không tìm thấy ledger của capture", HttpStatus.CONFLICT),
 
-    JOB_NOT_FOUND(4000, "Không tìm thấy công việc: %s", HttpStatus.NOT_FOUND),
-
-    RATE_LIMIT_EXCEEDED(5000, "Bạn thao tác quá nhanh, vui lòng thử lại sau", HttpStatus.TOO_MANY_REQUESTS),
-
     INTERNAL_ERROR(9999, "Đã có lỗi xảy ra, vui lòng thử lại sau", HttpStatus.INTERNAL_SERVER_ERROR),
-    CODE_GENERATION_FAILED(9998, "Tạo mã xác nhận thất bại, vui lòng thử lại sau", HttpStatus.INTERNAL_SERVER_ERROR),
     ACCOUNT_NOT_FOUND(9997, "Không tìm thấy tài khoản", HttpStatus.NOT_FOUND);
 
     private final int code;

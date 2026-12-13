@@ -892,3 +892,38 @@ Owner instruction in session ("commit lại mọi thứ trên local đã làm th
 Owner instruction in session ("Nếu như có lỗi, tự động sửa, và khi mọi thứ xong hết, commit tất cả thành một 1 commit và push
 thẳng lên master"): the E2E run, the terms-fingerprint fix (L-060) and its evidence are committed as one commit on `master` and
 pushed to `origin`.
+
+## Owner decision (2026-12-14, in session): repository audit, one commit pushed to `master`
+Recorded from the session (owner instructions, Vietnamese, summarised in English):
+1. Run the owner's repository-audit "master prompt" from start to end without stopping: documentation-first engineering,
+   framework-native optimization, physical deletion of dead code, semantic naming, frontend reconstruction on a reference
+   frontend, Tailwind-only styling, regression verification, one consolidated report.
+2. **All modules** are in scope ("sửa luôn toàn bộ module theo master prompt"). This authorizes, for this change only, the
+   **removal** of verified dead code in the Java 17 modules (payment, marketplace, misa), beyond the additive-only rule of
+   CLAUDE.md section 6. Java level, persisted values, schema and public API contracts stay unchanged.
+3. The frontend architecture is learned from the rise-ai frontend; rise-ai itself is not changed.
+4. Commit everything as **one commit, without a Claude co-author line**, and **push `master` to `origin`** ("commit lại trong
+   1 commit sau đó push lên master").
+5. Important choices: take the recommended option without asking.
+Unchanged: simulation scope, Mainnet out of scope, no Fuji signing, no secrets, the escrow contract in `avalanche-contracts/src`.
+
+## Change note (2026-12-14): repository audit (frontend layers and Tailwind, dead code in all modules)
+Report: [REPOSITORY_AUDIT_REPORT.md](../../REPOSITORY_AUDIT_REPORT.md).
+- **Frontend:**
+  - layered `src/` (`app`, `pages`, `components/ui`, `api`, `auth`, `lib`, `styles`) with the `@/` alias;
+  - `npm run arch:check`, ESLint 9 and `npm run verify`;
+  - Tailwind CSS 4 replaces `styles.css` and `kinetic.css`; `styles/global.css` holds the theme, breakpoint variants,
+    keyframes and element defaults;
+  - visual equivalence checked in Chrome on 1,060 rendered test states at three widths: 416 property values differ, all in a
+    test fixture and one 0.6 px text width.
+- **Backend:**
+  - dead PayPal clients, `JdbcConfig`, `redisTemplate` beans, never-thrown error codes, uncalled methods and unbound YAML
+    removed;
+  - two opt-in MySQL ITs renamed (see below);
+  - escrow contract unchanged.
+- **Results:** frontend 33 files / 903 tests; JDK 17 payment 72, marketplace 472, misa 26; gateway JDK 21 132 run / 129 pass /
+  3 skipped; Foundry 98 pass / 1 skipped (one flaky test reported, `Deploy.t.sol:79`).
+- **NOT VALIDATED:** compose drivers, a full app run with real MySQL/Redis, `PaymentFlowMySqlConcurrencyIT`.
+- **Rename note:** `AvalancheV7MySqlIT` is now `EvmWalletAndPendingAuthorizationMySqlIT`, and `AvalancheV8MySqlIT` is now
+  `AvalanchePayoutRequestMySqlIT`. Earlier entries in this file and in the log keep the old names as history.
+- Baselines for section 7: marketplace 472, misa 26, gateway 132/129/3, Foundry 99 (98 pass, 1 skipped), frontend 33 / 903.

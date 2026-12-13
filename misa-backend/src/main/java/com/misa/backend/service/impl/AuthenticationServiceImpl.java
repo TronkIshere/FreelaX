@@ -1,7 +1,6 @@
 package com.misa.backend.service.impl;
 
 import com.misa.backend.configuration.UserPrincipal;
-import com.misa.backend.dto.request.auth.ForgotPasswordRequest;
 import com.misa.backend.dto.request.auth.LogoutRequest;
 import com.misa.backend.dto.request.auth.RegisterRequest;
 import com.misa.backend.dto.request.auth.ResetPasswordRequest;

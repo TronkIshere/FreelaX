@@ -14,6 +14,4 @@ public interface PayoutTransactionRepository extends JpaRepository<PayoutTransac
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PayoutTransaction> findWithLockById(UUID id);
-
-    boolean existsByPlatformPayoutId(String platformPayoutId);
 }

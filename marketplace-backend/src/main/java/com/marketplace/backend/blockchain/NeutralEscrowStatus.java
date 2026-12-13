@@ -13,8 +13,4 @@ public enum NeutralEscrowStatus {
             throw new IllegalArgumentException("unknown escrow status " + value);
         }
     }
-
-    public boolean isSettled() {
-        return this == RELEASED || this == REFUNDED;
-    }
 }

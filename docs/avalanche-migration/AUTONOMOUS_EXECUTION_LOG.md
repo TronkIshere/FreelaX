@@ -754,3 +754,18 @@ original reasoning. Do not add routine progress entries.
   `phase-3/fuji-v2-deployment.md` section 4. No code change.
 - **Results:** `docker compose config` with the overlay and dummy values renders the Fuji gateway settings and fails closed without
   the password. **NOT VALIDATED:** the gateway was not started against Fuji (needs the owner's keystore password); no Job run on Fuji.
+
+### L-062: Repository audit: frontend layers and Tailwind, dead code in all modules (2026-12-14)
+- **Authority:** owner master prompt and instructions in session (PROJECT_STATUS "Owner decision (2026-12-14)"): all modules,
+  one commit without Claude attribution, push `master`.
+- **Change:** see [REPOSITORY_AUDIT_REPORT.md](../../REPOSITORY_AUDIT_REPORT.md).
+  - The frontend moved to layered `src/`, with arch check and ESLint.
+  - The CSS was translated rule by rule into Tailwind utilities (specificity kept; cascade order kept by ordering
+    variants; pairs chosen from the DOM states the tests render).
+  - Dead code was removed in payment, marketplace, misa, avalanche-integration and the Foundry tests.
+- **Results:** frontend tsc clean, 33 files / 903, arch PASS, lint 0 errors; payment 72, marketplace 472, misa 26 (JDK 17,
+  `clean test`); gateway 132 / 129 / 3 skipped (JDK 21, Testcontainers ran); Foundry 98 pass / 1 skipped; renamed MySQL ITs
+  2/2 and 1/1.
+  - **Visual comparison against `445bdbf`:** 416 differing property values out of 1,060 states x 3 widths, none on a production
+    screen.
+  - **NOT VALIDATED:** compose drivers; full app with real MySQL/Redis.

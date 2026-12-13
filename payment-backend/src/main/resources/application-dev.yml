@@ -24,7 +24,3 @@ security:
 internal:
   api:
     key: ${INTERNAL_API_KEY}
-
-bofa:
-  checkout:
-    base-url: ${BOFA_BASE_URL:https://api-m.sandbox.paypal.com}

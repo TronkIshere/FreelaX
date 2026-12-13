@@ -1,7 +1,6 @@
 package com.payment.backend.service.impl;
 
 import com.payment.backend.configuration.UserPrincipal;
-import com.payment.backend.dto.request.auth.ForgotPasswordRequest;
 import com.payment.backend.dto.request.auth.LogoutRequest;
 import com.payment.backend.dto.request.auth.RegisterRequest;
 import com.payment.backend.dto.request.auth.ResetPasswordRequest;

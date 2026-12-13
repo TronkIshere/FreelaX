@@ -74,6 +74,6 @@ jobs:
           fi
       - name: Mainnet chain id only in deny-lists and their tests
         run: |
-          allowed='^(avalanche-contracts/script/Deploy\.s\.sol|avalanche-contracts/test/Deploy\.t\.sol|avalanche-integration/src/main/java/com/freelax/avalanchegateway/env/EnvironmentGuard\.java|avalanche-integration/src/test/.*|frontend/src/evmWallet\.test\.ts|docs/.*)$'
+          allowed='^(avalanche-contracts/script/Deploy\.s\.sol|avalanche-contracts/test/Deploy\.t\.sol|avalanche-integration/src/main/java/com/freelax/avalanchegateway/env/EnvironmentGuard\.java|avalanche-integration/src/test/.*|frontend/src/api/evmWallet\.test\.ts|docs/.*)$'
           bad=$(git grep -l '43114' | grep -vE "$allowed" || true)
           if [ -n "$bad" ]; then echo "unexpected Mainnet chain id in: $bad"; exit 1; fi

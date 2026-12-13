@@ -17,7 +17,3 @@ logging:
   level:
     com.payment.backend: INFO
     org.springframework.security: WARN
-
-bofa:
-  checkout:
-    base-url: ${BOFA_BASE_URL:https://api-m.paypal.com}

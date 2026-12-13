@@ -28,14 +28,39 @@ docker compose --profile deploy up -d
 
 The preview is `http://localhost:8080`; `/healthz` is a local health check. All Compose host ports bind to `127.0.0.1`. Containers created before this binding change must be recreated to apply it. Keep the validator private as well. No internal service port should be forwarded or published.
 
+## Source layout
+
+`src/` is split by layer (the same layout as the rise-ai frontend); `npm run arch:check` enforces the import rules.
+
+| Folder | Holds | May import |
+|---|---|---|
+| `app/` | `App.tsx`: shell, navigation, routes | everything below |
+| `pages/` | one screen per file, with its tests | `api`, `auth`, `components/ui`, `lib` |
+| `components/ui/` | shared building blocks: `PageBlocks`, `JobRowIdentity`, `kinetic/`, `job-thumbnails/`, `classNames.ts` | `lib` (and `api` types) |
+| `api/` | the only HTTP code (`client.ts`), wire types, wallet adapters | `api` |
+| `auth/` | session context | `api`, `lib` |
+| `lib/` | pure presentation helpers | `lib` (and `api` types) |
+| `styles/global.css` | the only stylesheet | |
+
+Imports use the `@/` alias for `src/` (`tsconfig.json`, `vite.config.ts`).
+
+## Styling
+
+Styling is Tailwind CSS 4 utilities written in the markup. `src/styles/global.css` holds only what utilities cannot express:
+- the theme (colours and type sizes, so `bg-cream`, `text-ink`, `text-meta` exist; raw hex is refused by `arch:check` outside `components/ui/kinetic/palette.ts`, which rough.js needs at runtime);
+- the breakpoint variants (`upto-760:`, `from-761-upto-1120:` and so on), which reproduce the original media queries;
+- the keyframes;
+- a few element defaults.
+
+There is no preflight, so elements keep browser defaults unless a utility says otherwise. Contextual rules are arbitrary variants on the element they style, for example `[.ku-card_&]:bg-cream` ("inside a `.ku-card`"). Plain class names such as `button` or `ku-card` stay in the markup only as hooks: tests, e2e scripts and those variants select by them. Class strings used in several places live in `components/ui/classNames.ts`. Tone and state classes come from lookup maps of full class names (`surfaceClasses`, `taxToneClasses`, ...), never from concatenated fragments, so Tailwind can see every class.
+
 ## Safety and validation
 
 Keep all real passwords, JWT signing secrets, internal API keys, and Solana signer material in ignored `.env` or a secret manager. Never put them in any `VITE_` variable. Marketplace is the only browser-facing API. Payment, MISA, Solana Gateway, MySQL, Redis, and validator ports remain local.
 
 ```bash
 cd frontend
-npm test
-npm run build
+npm run verify   # arch:check, lint, typecheck, test, build
 ```
 
 Check Client and Freelancer login, role from `/auth/me`, refresh, all five navigation areas, SPA deep links, financial/tax views, and accepted-certificate PDF/XML through `http://localhost:8080`.

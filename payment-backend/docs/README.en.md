@@ -9,13 +9,13 @@ Spring Boot service (`:9190`, schema `payment` by default (`DB_URL`), Flyway `V1
 | Unified USD order mock | `/internal/unified-mock/usd-orders` | Simulated USD funding: create order, `submit`, read order and `statement` | `UNIFIED_USDC_PAYOUT` flow |
 | Unified fiat exit mock | `/internal/unified-mock/fiat-exits` | Simulated VND payout after fee and tax: create, read, `statement` | `UNIFIED_USDC_PAYOUT` flow |
 | Partner escrow mock | `/internal/partner-mock/escrows` | Simulated partner escrow: create, read, `freeze`, `release`, `refund`, `statement` | `PARTNER_ESCROW_MOCK` rail |
-| Checkout order | `/internal/BofA/checkout/orders` | Create, `capture`, read by id or by idempotency key against the PayPal Orders API | Legacy job-level payment |
+| Checkout order | `/internal/BofA/checkout/orders` | Create, `capture` (debits the simulated account balance), read by id or by idempotency key | Legacy job-level payment |
 | Checkout refund | `/internal/BofA/refunds` | Refund a captured order, read by `by-key` | Legacy job-level payment |
 | Payout release | `/internal/BofA/payout/releases` | Release a payout after capture, read by `by-key` or `by-checkout/{id}` | Legacy job-level payment |
 | Account balance | `/internal/BofA/balances/{bankAccountNumber}` | Read a simulated USD account balance (initial balance 10000 USD) | Mock partner |
 | Auth | `/api/v1/auth/*` | Register, sign-in, refresh, sign-out, forgot-password, `me` (JWT) | Demo and tests |
 
-The `BofA` name is historical: the checkout, refund and payout clients call PayPal (`BOFA_BASE_URL`, default `https://api-m.sandbox.paypal.com` in profile `dev` and `https://api-m.paypal.com` in profile `prod`). Everything under `unified-mock` and `partner-mock` is simulation only.
+The `BofA` name is historical. Checkout, refund, payout release and balances are a local simulated ledger stored in this service's database; the service makes no outbound call to PayPal or any bank (the unused PayPal HTTP clients and their `bofa.checkout.*` / `BOFA_*` settings were removed). Everything under `unified-mock` and `partner-mock` is simulation only.
 
 ## Authentication
 

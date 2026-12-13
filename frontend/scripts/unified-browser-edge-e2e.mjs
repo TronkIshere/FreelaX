@@ -3,13 +3,9 @@
 // with the automatic local wallet (no wallet extension, funded exactly once). Local mock only.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { chromium } from 'playwright';
-
-const env = Object.fromEntries(readFileSync(new URL('../../.env', import.meta.url), 'utf8')
-  .split(/\r?\n/).filter(line => line.includes('=') && !line.startsWith('#'))
-  .map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
 const site = 'http://127.0.0.1:8080';
 const api = 'http://127.0.0.1:9191/api/v1';
 const output = new URL('../../target/browser-e2e/edge-cases/', import.meta.url);
@@ -114,33 +110,6 @@ async function createJob(page, kind, budget) {
   const text = await terms.innerText();
   assert(text.includes('72 giờ sau bàn giao hợp lệ'), 'review terms missing');
   return { jobId, terms: text };
-}
-
-async function applyAndAssign(client, freelancer, jobId) {
-  await freelancer.page.goto(`${site}/work/${jobId}`);
-  const terms = freelancer.page.getByRole('region', { name: 'Điều khoản thanh toán thống nhất' });
-  await terms.waitFor({ timeout: 15000 });
-  const seen = await terms.innerText();
-  await freelancer.page.getByLabel(/Tôi đã đọc và đồng ý điều khoản thanh toán mô phỏng local ở dưới/).check();
-  await freelancer.page.getByRole('button', { name: 'Ứng tuyển', exact: true }).click();
-  await freelancer.page.getByRole('button', { name: 'Đã ứng tuyển' }).waitFor({ timeout: 15000 });
-  await client.page.goto(`${site}/work/${jobId}/applications`);
-  await client.page.getByRole('button', { name: /Chọn Freelancer/ }).first().click();
-  await client.page.getByLabel(/Tôi đã đọc và đồng ý điều khoản thanh toán mô phỏng local này/).check();
-  await client.page.getByRole('button', { name: 'Xác nhận chọn' }).click();
-  await until('assignment', () => call('GET', `/marketplace/jobs/${jobId}`, undefined, people.client.token),
-    job => job.status === 'AWAITING_PAYMENT' && job.contract?.paymentRail === 'UNIFIED_USDC_PAYOUT');
-  return seen;
-}
-
-async function shot(view, name) {
-  for (const width of [1440, 390]) {
-    await view.page.setViewportSize({ width, height: 900 });
-    const overflow = await view.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    assert.equal(overflow, false, `${name} overflow at ${width}px`);
-    await view.page.screenshot({ path: new URL(`${name}-${width}.png`, output).pathname, fullPage: true });
-  }
-  await view.page.setViewportSize({ width: 1440, height: 900 });
 }
 
 const payment = action => execSync(`docker compose ${action} payment-backend`, { cwd: new URL('../..', import.meta.url).pathname, stdio: 'pipe' });

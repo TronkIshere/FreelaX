@@ -1,5 +1,12 @@
 # FREELAX UI DEVELOPMENT MEMORY
 
+## Change note 2026-12-14: source layout and styling changed
+
+The frontend moved to a layered `src/` (`app/`, `pages/`, `components/ui/`, `api/`, `auth/`, `lib/`, `styles/`) and from
+`styles.css` / `kinetic.css` to Tailwind CSS 4 utilities. File paths and CSS selectors named in the dated sections below
+refer to the layout before that change (for example `frontend/src/styles.css`, `frontend/src/api.ts`). Current layout and
+styling rules: [frontend/README.md](../../frontend/README.md); migration evidence: [REPOSITORY_AUDIT_REPORT.md](../../REPOSITORY_AUDIT_REPORT.md).
+
 ## Final continuation authority — P06.8 / 2026-10-08
 
 **P06 VISUAL / PRODUCT UI STREAM — COMPLETE / FROZEN. P06.8 FINAL FREEZE / HANDOFF — FROZEN.**

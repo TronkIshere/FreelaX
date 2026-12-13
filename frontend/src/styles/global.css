@@ -1,0 +1,75 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@theme {
+  --color-*: initial;
+  --color-cream: #FFF7E8;
+  --color-ink: #17212B;
+  --color-vermilion: #F15A3D;
+  --color-acid: #F5D12F;
+  --color-mint: #B8DFC4;
+  --color-cobalt: #3567E8;
+  --color-line: #9DA39F;
+  --color-soft-ink: #48535B;
+  --color-pale-mint: #E7F2E7;
+  --color-pale-acid: #FCECAC;
+  --color-pale-vermilion: #FBE1D6;
+  --color-white: #FFF;
+  --color-pale-cobalt: #E3EBFC;
+  --color-mist-cobalt: #DCE5FB;
+  --color-ice-cobalt: #EDF2FF;
+  --color-sky-cobalt: #E8F1FF;
+  --color-deep-cobalt: #12408A;
+  --color-danger-ink: #A11B1B;
+  --color-warning-ink: #8A5A00;
+  --color-deep-warning-ink: #6B4E00;
+  --color-success-ink: #146C2E;
+  --color-deep-mint: #267346;
+  --color-forest: #145534;
+  --color-deep-vermilion: #9A2414;
+  --color-pale-amber: #FFF8E1;
+  --color-sage: #A8C8AE;
+  --color-skeleton: #C7D4C9;
+  --color-success: #39B96E;
+  --text-page: clamp(32px, 3.5vw, 44px);
+  --text-section: clamp(24px, 2.3vw, 28px);
+  --text-subsection: 20px;
+  --text-body: 16px;
+  --text-meta: 14px;
+  --text-label: 13px;
+  --text-display: 56px;
+  --text-action: 36px;
+}
+@custom-variant upto-1120 (@media (max-width: 1120px));
+@custom-variant upto-1100 (@media (max-width: 1100px));
+@custom-variant upto-1050 (@media (max-width: 1050px));
+@custom-variant upto-1024 (@media (max-width: 1024px));
+@custom-variant upto-900 (@media (max-width: 900px));
+@custom-variant upto-850 (@media (max-width: 850px));
+@custom-variant upto-780 (@media (max-width: 780px));
+@custom-variant upto-760 (@media (max-width: 760px));
+@custom-variant upto-720 (@media (max-width: 720px));
+@custom-variant upto-600 (@media (max-width: 600px));
+@custom-variant upto-520 (@media (max-width: 520px));
+@custom-variant from-761-upto-1120 (@media (min-width: 761px) and (max-width: 1120px));
+
+@keyframes enter { from { opacity: .5; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes loading-rotate { to { transform: rotate(360deg); } }
+@keyframes shimmer { to { opacity: .45; } }
+@keyframes candidate-confirm-reveal { from { transform: translateY(3px); } to { transform: translateY(0); } }
+
+@layer base {
+:root { --progress-success: var(--color-success); --shell-width: 1380px; --section-space: --spacing(8); --content-measure: 65ch; color: var(--color-ink); background: var(--color-cream); font: 16px/1.55 "Segoe UI", Arial, sans-serif; font-synthesis: none; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 0; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+button, input, select, textarea { border-radius: 0; }
+a { color: inherit; }
+:where(button, input, select, textarea, a, summary):focus-visible { outline: 3px solid var(--color-cobalt); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+}

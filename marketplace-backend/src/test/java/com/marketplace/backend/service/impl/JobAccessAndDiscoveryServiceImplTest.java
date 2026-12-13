@@ -17,7 +17,6 @@ import com.marketplace.backend.entity.UserType;
 import com.marketplace.backend.entity.ContractStatus;
 import com.marketplace.backend.entity.MilestoneStatus;
 import com.marketplace.backend.entity.WorkContract;
-import com.marketplace.backend.entity.Milestone;
 import com.marketplace.backend.entity.AcceptanceCriterion;
 import com.marketplace.backend.entity.DeliverableRequirement;
 import com.marketplace.backend.exception.ApplicationException;

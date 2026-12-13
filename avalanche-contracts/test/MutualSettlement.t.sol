@@ -183,7 +183,7 @@ contract MutualSettlementTest is SettlementBase {
 
     /// F14 itself: the arbiter key is lost (the arbiter never acts) and the parties still reach a terminal state, while the
     /// default arbiter was even rotated in between (O-3: the escrow keeps its snapshot; rotation plays no part).
-    function test_F14_lostArbiterKey_partiesSettle_noReassignmentInvolved() public {
+    function test_lostArbiterKey_partiesSettle_noReassignmentInvolved() public {
         disputed(ID);
         vm.prank(admin);
         escrow.setDefaultArbiter(makeAddr("newArbiter"));
