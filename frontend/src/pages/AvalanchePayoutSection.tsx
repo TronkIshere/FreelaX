@@ -3,30 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/api/client';
 import { ActionGroup } from '@/components/ui/PageBlocks';
 import type { AvalanchePayoutView } from '@/api/avalancheTypes';
-import { shortHash, tokenLabel, usdcFromBaseUnits, walletErrorText } from '@/lib/avalanchePresentation';
+import { PAYOUT_STATUS_TEXT, UNSUPPORTED_REASON_TEXT, shortHash, tokenLabel, usdcFromBaseUnits, walletErrorText } from '@/lib/avalanchePresentation';
 import { EvmWallet, WalletError } from '@/api/evmWallet';
-
-/** Stable reason codes from the backend, shown in plain words. Unknown codes are shown as the code itself. */
-export const UNSUPPORTED_REASON_TEXT: Readonly<Record<string, string>> = {
-  AVALANCHE_PAYOUT_DISABLED: 'Chi trả trên Avalanche đang tắt trong môi trường này.',
-  PARTNER_NOT_CONFIGURED: 'Chưa có đối tác chi trả nào hỗ trợ mạng và token này.',
-  PARTNER_NETWORK_UNSUPPORTED: 'Đối tác chi trả không hỗ trợ mạng này.',
-  PARTNER_TOKEN_UNSUPPORTED: 'Đối tác chi trả không hỗ trợ token này.',
-  PARTNER_TOKEN_NOT_CONFIGURED: 'Đối tác chi trả chưa được cấu hình token nào.',
-  PARTNER_CAPABILITY_UNAVAILABLE: 'Đối tác chi trả không hỗ trợ yêu cầu này.',
-  SIMULATED_PARTNER_OUTSIDE_LOCAL_SIMULATION: 'Đối tác mô phỏng chỉ chạy trong môi trường mô phỏng cục bộ.',
-  CONTRACT_NOT_ON_AVALANCHE_RAIL: 'Hợp đồng này không dùng Avalanche; không chuyển sang mạng khác.',
-};
-
-export const PAYOUT_STATUS_TEXT: Readonly<Record<string, string>> = {
-  AWAITING_USER_TRANSFER: 'Chờ bạn chuyển USDC từ ví của bạn',
-  TRANSFER_SUBMITTED: 'Đã ghi nhận giao dịch chuyển, đang chờ xác nhận trên chuỗi',
-  TRANSFER_FAILED: 'Giao dịch chuyển không hợp lệ; bạn có thể chuyển lại',
-  TRANSFER_CONFIRMED: 'Đã xác nhận chuyển trên chuỗi; chưa có xác nhận chi trả',
-  FIAT_PAYOUT_PENDING: 'Đã xác nhận chuyển trên chuỗi; đối tác đang xử lý chi trả',
-  FIAT_PAYOUT_CONFIRMED: 'Đối tác báo đã chi trả',
-  FIAT_PAYOUT_FAILED: 'Đối tác báo chi trả thất bại',
-};
 
 function message(error: unknown): string {
   if (error instanceof WalletError) return walletErrorText(error);

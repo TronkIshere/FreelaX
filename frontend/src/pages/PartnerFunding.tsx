@@ -47,7 +47,7 @@ export function PartnerFundingPanel({ job, user, onJobUpdated, blocked = false, 
     };
     void load();
     return () => { live = false; };
-  }, [contract?.id, contract?.milestoneId, contract?.paymentRail, job.id, job.status, owner, tick]);
+  }, [contract?.id, contract?.milestoneId, contract?.paymentRail, job.id, job.status, owner, tick, onJobUpdated]);
   useEffect(() => {
     if (!funding || funding.fundingStatus === 'SUCCEEDED' || funding.fundingStatus === 'FAILED') return;
     const timer = window.setTimeout(() => setTick(value => value + 1), 5000);
@@ -87,9 +87,9 @@ export function PartnerFundingPanel({ job, user, onJobUpdated, blocked = false, 
     {owner && <>
       {bank?.ready ? <p>Tài khoản Client: {bank.bankCode} · {bank.maskedAccountNumber}</p>
         : <form className={bankFormClass} onSubmit={saveBank}>
-          <label>Ngân hàng<select value={bankCode} onChange={e => setBankCode(e.target.value as BankCode)}>{banks.map(code => <option key={code}>{code}</option>)}</select></label>
-          <label>Số tài khoản<input required pattern="[0-9]{6,34}" value={account} onChange={e => setAccount(e.target.value)} /></label>
-          <label>Tên chủ tài khoản<input required minLength={2} value={holder} onChange={e => setHolder(e.target.value)} /></label>
+          <label className={"grid gap-2 font-[650]"}>Ngân hàng<select value={bankCode} onChange={e => setBankCode(e.target.value as BankCode)}>{banks.map(code => <option key={code}>{code}</option>)}</select></label>
+          <label className={"grid gap-2 font-[650]"}>Số tài khoản<input required pattern="[0-9]{6,34}" value={account} onChange={e => setAccount(e.target.value)} /></label>
+          <label className={"grid gap-2 font-[650]"}>Tên chủ tài khoản<input required minLength={2} value={holder} onChange={e => setHolder(e.target.value)} /></label>
           <ActionGroup><button className={buttonClass} disabled={busy || blocked}>Lưu tài khoản</button></ActionGroup>
         </form>}
       {contract.status === 'PENDING_FUNDING' && <ActionGroup>

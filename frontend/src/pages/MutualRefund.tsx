@@ -66,7 +66,7 @@ export function MutualRefundPanel({ contractId, escrow, client, freelancer, onRe
   }
 
   if (!active || (!client && !freelancer)) return null;
-  return <section className="settlement-document min-w-0 py-6 px-0 [&>p]:max-w-[var(--content-measure)] [&>p]:wrap-anywhere" aria-label="Hoàn tiền theo thỏa thuận">
+  return <section className="settlement-document min-w-0 py-6 px-0 [&>p]:max-w-(--content-measure) [&>p]:wrap-anywhere" aria-label="Hoàn tiền theo thỏa thuận">
     <SectionHeading title="Hoàn tiền theo thỏa thuận" />
     <p>Hoàn toàn bộ số tiền của công việc về cho Client. Hai bên cần xác nhận yêu cầu này.</p>
     {escrow.status === 'Submitted' && <p>Nếu đã hết hạn duyệt, khoản thanh toán có thể hoàn tất trước yêu cầu hoàn tiền.</p>}

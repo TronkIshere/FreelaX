@@ -1,3 +1,4 @@
+import { safeDeliverableUrl } from '@/lib/workflowContracts';
 import { adminDisputesShared2Class, adminDisputesSharedClass, approvalConfirmClass, authSharedClass, buttonClass, buttonSecondaryClass, contractCancellationShared2Class, contractCancellationSharedClass, contractDisputeSharedClass, feedbackDocumentClass, ledgerBodyClass, ledgerRowClass, metadataClass, workLifecycleSharedClass } from '@/components/ui/classNames';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -9,7 +10,8 @@ import { Pagination } from './Jobs';
 import { date, jobLabel, money, submissionLabel } from '@/lib/status';
 import { KineticActionArrow, KineticCard, KineticLedgerRow, RoughBurst, RoughUnderline, TapeSticker } from '@/components/ui/kinetic';
 import { JobThumbnail } from '@/components/ui/job-thumbnails/JobThumbnail';
-import { JobCategoryPlate, JobIdentityCluster, jobStateTone } from '@/components/ui/JobRowIdentity';
+import { JobCategoryPlate, JobIdentityCluster } from '@/components/ui/JobRowIdentity';
+import { jobStateTone } from '@/components/ui/stateTones';
 import type { Job, JobSubmission, Page, User } from '@/api/types';
 
 const MAX_TEXT = 10000;
@@ -24,24 +26,14 @@ function timestamp(value: string | null | undefined) {
   return value ? value.replace('T', ' ').slice(0, 16) : '—';
 }
 
-export function safeDeliverableUrl(value: string | null | undefined): URL | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value.trim());
-    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 function DeliverableLink({ value }: { value: string | null }) {
   if (!value) return null;
   const url = safeDeliverableUrl(value);
-  if (!url) return <p className="mt-4 mx-0 mb-0 text-[14px]">Liên kết bàn giao không có định dạng HTTP/HTTPS an toàn.</p>;
+  if (!url) return <p className="mt-4 mx-0 mb-0 text-meta">Liên kết bàn giao không có định dạng HTTP/HTTPS an toàn.</p>;
   return <div className={contractDisputeSharedClass}>
-    <span className="block mb-2 text-soft-ink text-label leading-[1.4] font-[650] tracking-[.02em] [.tax-list-row_&]:text-soft-ink [.tax-page_&]:text-[14px] [.tax-page_&]:leading-[1.4]">Liên kết bàn giao · {url.hostname}</span>
+    <span className="block mb-2 text-soft-ink text-label leading-[1.4] font-[650] tracking-[.02em]">Liên kết bàn giao · {url.hostname}</span>
     <span className="wrap-anywhere">{value}</span>
-    <a href={url.href} target="_blank" rel="noopener noreferrer">Mở liên kết bàn giao ↗</a>
+    <a className={"w-fit max-w-full font-[650] underline-offset-4"} href={url.href} target="_blank" rel="noopener noreferrer">Mở liên kết bàn giao ↗</a>
   </div>;
 }
 
@@ -65,7 +57,7 @@ function ownership(job: Job, user: User) {
 }
 
 function LatestSubmission({ submission }: { submission: JobSubmission }) {
-  return <section className="latest-submission min-w-0 pb-6 [border-top-width:3px] [border-top-style:solid] border-t-vermilion mt-6 [.lifecycle-complete_&]:border-t-mint" id="latest-submission" tabIndex={-1} aria-label="Bản bàn giao mới nhất">
+  return <section className="latest-submission min-w-0 pb-6 [border-top-width:3px] [border-top-style:solid] border-t-vermilion mt-6 in-[.lifecycle-complete]:border-t-mint" id="latest-submission" tabIndex={-1} aria-label="Bản bàn giao mới nhất">
     <SectionHeading title={'Bản bàn giao #' + submission.version} aside={submissionLabel(submission.status)} />
     {submission.reviewerFeedback && <section className={feedbackDocumentClass} aria-label={'Phản hồi Client cho bản #' + submission.version}>
       <SectionHeading title="Phản hồi Client" level={3} />
@@ -89,7 +81,7 @@ function HistoryLedger({ submissions, loading, error, retry }: {
   return <section className="min-w-0" aria-label="Lịch sử bàn giao">
     <SectionHeading title="Lịch sử bàn giao" aside={submissions.length + ' phiên bản'} />
     {loading ? <p role="status">Đang tải lịch sử bàn giao…</p>
-      : error ? <div className={workLifecycleSharedClass} role="alert"><p>{error}</p>
+      : error ? <div className={workLifecycleSharedClass} role="alert"><p className={"mt-0 mx-0 mb-2"}>{error}</p>
         <button className={adminDisputesSharedClass} type="button" onClick={retry}>Tải lại lịch sử</button></div>
       : submissions.length === 0 ? <p className="m-0 text-soft-ink text-meta">Chưa có bản bàn giao nào được ghi nhận.</p>
       : older.length === 0 ? <p className="m-0 text-soft-ink text-meta">Bản mới nhất được trình bày ở trên. Chưa có phiên bản cũ.</p>
@@ -256,10 +248,10 @@ function LegacyWorkLifecycle({ job, user, onJobUpdated, children, footer }: {
     !historyLoading && !historyError && latest?.status === 'SUBMITTED';
 
   if (!client && !freelancer) return null;
-  return <div className={'lifecycle min-w-0 mt-4 [&_:is(#latest-submission,_#work-primary-action)]:[scroll-margin-top:--spacing(6)] [&_:is(#latest-submission,_#work-primary-action):focus-visible]:[outline-width:3px] [&_:is(#latest-submission,_#work-primary-action):focus-visible]:[outline-style:solid] [&_:is(#latest-submission,_#work-primary-action):focus-visible]:outline-cobalt [&_:is(#latest-submission,_#work-primary-action):focus-visible]:[outline-offset:3px] lifecycle-' + tone}>
-    <section className="ownership-band flex justify-between flex-wrap items-center gap-y-3 gap-x-6 p-4 bg-pale-mint [.lifecycle-review_&]:bg-pale-vermilion [.lifecycle-revision_&]:[border-top-width:4px] [.lifecycle-revision_&]:[border-top-style:solid] [.lifecycle-revision_&]:border-t-acid [.lifecycle-revision_&]:pt-3 [.lifecycle-revision_&]:bg-cream [.lifecycle-complete_&]:bg-pale-mint [&>div]:min-w-0 [&_h2]:m-0 [&_h2]:text-subsection [&_h2]:leading-[1.3] [&_h2]:tracking-[-.025em] [&_h2]:wrap-anywhere [&_p]:max-w-[var(--content-measure)] [&_p]:mt-2 [&_p]:mx-0 [&_p]:mb-0 [&_p]:text-[14px] upto-780:items-start upto-780:flex-col upto-780:gap-[9px] [.lifecycle-money-pending_&]:bg-cream [.lifecycle-money-pending_&]:[border-top-width:4px] [.lifecycle-money-pending_&]:[border-top-style:solid] [.lifecycle-money-pending_&]:border-t-acid [.lifecycle-money-active_&]:bg-cream [.lifecycle-money-active_&]:[border-top-width:4px] [.lifecycle-money-active_&]:[border-top-style:solid] [.lifecycle-money-active_&]:border-t-acid [.lifecycle-money-error_&]:bg-cream [.lifecycle-money-error_&]:[border-top-width:4px] [.lifecycle-money-error_&]:[border-top-style:solid] [.lifecycle-money-error_&]:border-t-vermilion" aria-label="Lượt thực hiện">
-      <div><h2>{ownership(job, user)}</h2>
-        {job.status === 'COMPLETED' && <p>Xử lý tài chính có thể tiếp tục sau khi phần việc hoàn tất.</p>}</div>
+  return <div className={'lifecycle min-w-0 mt-4 [&_:is(#latest-submission,#work-primary-action)]:scroll-mt-6 [&_:is(#latest-submission,#work-primary-action):focus-visible]:[outline-width:3px] [&_:is(#latest-submission,_#work-primary-action):focus-visible]:[outline-style:solid] [&_:is(#latest-submission,#work-primary-action):focus-visible]:outline-cobalt [&_:is(#latest-submission,#work-primary-action):focus-visible]:outline-offset-[3px] lifecycle-' + tone}>
+    <section className="ownership-band flex justify-between flex-wrap items-center gap-y-3 gap-x-6 p-4 bg-pale-mint in-[.lifecycle-review]:bg-pale-vermilion in-[.lifecycle-revision]:[border-top-width:4px] in-[.lifecycle-revision]:[border-top-style:solid] in-[.lifecycle-revision]:border-t-acid in-[.lifecycle-revision]:pt-3 in-[.lifecycle-revision]:bg-cream in-[.lifecycle-complete]:bg-pale-mint [&>div]:min-w-0 upto-780:items-start upto-780:flex-col upto-780:gap-2.25 in-[.lifecycle-money-pending]:bg-cream in-[.lifecycle-money-pending]:[border-top-width:4px] in-[.lifecycle-money-pending]:[border-top-style:solid] in-[.lifecycle-money-pending]:border-t-acid in-[.lifecycle-money-active]:bg-cream in-[.lifecycle-money-active]:[border-top-width:4px] in-[.lifecycle-money-active]:[border-top-style:solid] in-[.lifecycle-money-active]:border-t-acid in-[.lifecycle-money-error]:bg-cream in-[.lifecycle-money-error]:[border-top-width:4px] in-[.lifecycle-money-error]:[border-top-style:solid] in-[.lifecycle-money-error]:border-t-vermilion" aria-label="Lượt thực hiện">
+      <div><h2 className={"m-0 text-subsection leading-[1.3] tracking-tight wrap-anywhere"}>{ownership(job, user)}</h2>
+        {job.status === 'COMPLETED' && <p className={"max-w-(--content-measure) mt-2 mx-0 mb-0 text-meta"}>Xử lý tài chính có thể tiếp tục sau khi phần việc hoàn tất.</p>}</div>
       <ActionGroup>
         {job.status === 'REVISION_REQUESTED' && latest?.reviewerFeedback && <a className={adminDisputesShared2Class} href="#latest-submission">Xem phản hồi ↓</a>}
         {canSubmit && <a className={adminDisputesShared2Class} href="#work-primary-action">{job.status === 'REVISION_REQUESTED' ? 'Soạn bản sửa' : 'Soạn bàn giao'} ↓</a>}
@@ -271,14 +263,14 @@ function LegacyWorkLifecycle({ job, user, onJobUpdated, children, footer }: {
     {children}
     {latest && <LatestSubmission submission={latest} />}
 
-    {canSubmit && <section className="work-composer min-w-0 pb-6 [&_form]:grid [&_form]:min-w-0 [&_form]:gap-6 [&_form]:max-w-215 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-2 [&_label]:text-[14px] [&_label]:font-[700] [&_label_span]:text-soft-ink [&_label_span]:text-meta [&_label_span]:font-[500] [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:[border-width:2px] [&_textarea]:border-solid [&_textarea]:border-ink [&_textarea]:p-3 [&_textarea]:bg-cream [&_textarea]:text-ink [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-stretch:inherit] [&_textarea]:text-[length:inherit] [&_textarea]:leading-[inherit] [&_textarea]:[font-family:inherit] [&_textarea]:resize-y [&_textarea]:min-h-[125px] [&_input]:w-full [&_input]:min-w-0 [&_input]:[border-width:2px] [&_input]:border-solid [&_input]:border-ink [&_input]:p-3 [&_input]:bg-cream [&_input]:text-ink [&_input]:[font-style:inherit] [&_input]:[font-variant:inherit] [&_input]:[font-weight:inherit] [&_input]:[font-stretch:inherit] [&_input]:text-[length:inherit] [&_input]:leading-[inherit] [&_input]:[font-family:inherit] [&_input]:resize-y [&_fieldset]:min-w-0 [&_fieldset]:[border-width:0] [&_fieldset]:border-none [&_fieldset]:border-[color:currentcolor] [&_fieldset]:[border-top-width:1px] [&_fieldset]:[border-top-style:solid] [&_fieldset]:border-t-line [&_fieldset]:m-0 [&_fieldset]:pt-4 [&_fieldset]:px-0 [&_fieldset]:pb-0 [&_legend]:pt-0 [&_legend]:pr-2 [&_legend]:pb-0 [&_legend]:pl-0 [&_legend]:font-[700]" id="work-primary-action" tabIndex={-1} aria-label="Soạn bàn giao">
+    {canSubmit && <section className="work-composer min-w-0 pb-6 [&_label_span]:text-soft-ink [&_label_span]:text-meta [&_label_span]:font-medium" id="work-primary-action" tabIndex={-1} aria-label="Soạn bàn giao">
       <SectionHeading title={job.status === 'REVISION_REQUESTED' ? 'Gửi bản sửa' : 'Gửi bàn giao'} />
-      <form onSubmit={submit}>
-        <label>Tóm tắt bàn giao <span>· bắt buộc, tối đa 10.000 ký tự</span>
-          <textarea value={summary} onChange={event => setSummary(event.target.value)}
+      <form className={"grid min-w-0 gap-6 max-w-215"} onSubmit={submit}>
+        <label className={"grid min-w-0 gap-2 text-meta font-bold"}>Tóm tắt bàn giao <span>· bắt buộc, tối đa 10.000 ký tự</span>
+          <textarea className={"w-full min-w-0 [border-width:2px] border-solid border-ink p-3 bg-cream text-ink [font-style:inherit] [font-variant:inherit] [font-weight:inherit] font-stretch-[inherit] text-[length:inherit] leading-[inherit] font-[inherit] resize-y min-h-31.25"} value={summary} onChange={event => setSummary(event.target.value)}
             maxLength={MAX_TEXT} required rows={6} disabled={busy || confirmed} /></label>
-        <label>Liên kết bàn giao <span>· tùy chọn, HTTP/HTTPS</span>
-          <input type="url" value={deliverableUrl} onChange={event => setDeliverableUrl(event.target.value)}
+        <label className={"grid min-w-0 gap-2 text-meta font-bold"}>Liên kết bàn giao <span>· tùy chọn, HTTP/HTTPS</span>
+          <input className={"w-full min-w-0 [border-width:2px] border-solid border-ink p-3 bg-cream text-ink [font-style:inherit] [font-variant:inherit] [font-weight:inherit] font-stretch-[inherit] text-[length:inherit] leading-[inherit] font-[inherit] resize-y"} type="url" value={deliverableUrl} onChange={event => setDeliverableUrl(event.target.value)}
             maxLength={MAX_URL} disabled={busy || confirmed} placeholder="https://..." /></label>
         <ActionGroup>
           <button className={buttonClass} type="submit" disabled={busy || confirmed}>
@@ -293,10 +285,10 @@ function LegacyWorkLifecycle({ job, user, onJobUpdated, children, footer }: {
         <button className={buttonSecondaryClass} type="button" onClick={() => setDecision('revision')}
           disabled={busy || confirmed}>Yêu cầu chỉnh sửa</button>
       </ActionGroup>}
-      {decision === 'revision' && <form className="decision-form grid min-w-0 gap-6 max-w-215 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-2 [&_label]:text-[14px] [&_label]:font-[700] [&_label_span]:text-soft-ink [&_label_span]:text-meta [&_label_span]:font-[500] [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:[border-width:2px] [&_textarea]:border-solid [&_textarea]:border-ink [&_textarea]:p-3 [&_textarea]:bg-cream [&_textarea]:text-ink [&_textarea]:[font-style:inherit] [&_textarea]:[font-variant:inherit] [&_textarea]:[font-weight:inherit] [&_textarea]:[font-stretch:inherit] [&_textarea]:text-[length:inherit] [&_textarea]:leading-[inherit] [&_textarea]:[font-family:inherit] [&_textarea]:resize-y [&_textarea]:min-h-[125px] [&>p]:max-w-[var(--content-measure)] [&>p]:m-0 [&>p]:text-[15px] [&_input:not([type=checkbox])]:w-full [&_input:not([type=checkbox])]:min-w-0 [&_input:not([type=checkbox])]:p-3 [&_input:not([type=checkbox])]:[border-width:2px] [&_input:not([type=checkbox])]:border-solid [&_input:not([type=checkbox])]:border-ink [&_input:not([type=checkbox])]:bg-cream [&_input:not([type=checkbox])]:text-ink [&_input:not([type=checkbox])]:[font-style:inherit] [&_input:not([type=checkbox])]:[font-variant:inherit] [&_input:not([type=checkbox])]:[font-weight:inherit] [&_input:not([type=checkbox])]:[font-stretch:inherit] [&_input:not([type=checkbox])]:text-[length:inherit] [&_input:not([type=checkbox])]:leading-[inherit] [&_input:not([type=checkbox])]:[font-family:inherit] [&_fieldset]:min-w-0 [&_fieldset]:[border-width:0] [&_fieldset]:border-none [&_fieldset]:border-[color:currentcolor] [&_fieldset]:[border-top-width:1px] [&_fieldset]:[border-top-style:solid] [&_fieldset]:border-t-line [&_fieldset]:m-0 [&_fieldset]:pt-4 [&_fieldset]:px-0 [&_fieldset]:pb-0 [&_legend]:pt-0 [&_legend]:pr-2 [&_legend]:pb-0 [&_legend]:pl-0 [&_legend]:font-[700]" onSubmit={requestRevision}>
-        <p>Phản hồi này sẽ gắn với bản bàn giao #{latest.version}; Freelancer sẽ gửi một phiên bản mới.</p>
-        <label>Phản hồi chỉnh sửa <span>· bắt buộc, tối đa 10.000 ký tự</span>
-          <textarea value={feedback} onChange={event => setFeedback(event.target.value)}
+      {decision === 'revision' && <form className="decision-form grid min-w-0 gap-6 max-w-215 [&_label_span]:text-soft-ink [&_label_span]:text-meta [&_label_span]:font-medium" onSubmit={requestRevision}>
+        <p className={"max-w-(--content-measure) m-0 text-[15px]"}>Phản hồi này sẽ gắn với bản bàn giao #{latest.version}; Freelancer sẽ gửi một phiên bản mới.</p>
+        <label className={"grid min-w-0 gap-2 text-meta font-bold"}>Phản hồi chỉnh sửa <span>· bắt buộc, tối đa 10.000 ký tự</span>
+          <textarea className={"w-full min-w-0 [border-width:2px] border-solid border-ink p-3 bg-cream text-ink [font-style:inherit] [font-variant:inherit] [font-weight:inherit] font-stretch-[inherit] text-[length:inherit] leading-[inherit] font-[inherit] resize-y min-h-31.25"} value={feedback} onChange={event => setFeedback(event.target.value)}
             maxLength={MAX_TEXT} required rows={5} disabled={busy || confirmed} /></label>
         <ActionGroup><button className={buttonClass} type="submit" disabled={busy || confirmed}>
           {busy ? 'Đang gửi…' : 'Gửi yêu cầu chỉnh sửa'}</button>
@@ -304,8 +296,8 @@ function LegacyWorkLifecycle({ job, user, onJobUpdated, children, footer }: {
             disabled={busy || confirmed}>Quay lại</button></ActionGroup>
       </form>}
       {decision === 'approve' && <div className={approvalConfirmClass} role="group" aria-label="Xác nhận duyệt bàn giao">
-        <strong>Duyệt bản bàn giao #{latest.version}?</strong>
-        <p>Duyệt sẽ hoàn tất phần việc và kích hoạt xử lý thanh toán/chi trả của backend. Tiền về ngân hàng có thể tiếp tục xử lý sau khi công việc chuyển sang Hoàn thành.</p>
+        <strong className={"block mb-2 text-[18px]"}>Duyệt bản bàn giao #{latest.version}?</strong>
+        <p className={"max-w-(--content-measure) m-0 text-[15px]"}>Duyệt sẽ hoàn tất phần việc và kích hoạt xử lý thanh toán/chi trả của backend. Tiền về ngân hàng có thể tiếp tục xử lý sau khi công việc chuyển sang Hoàn thành.</p>
         <ActionGroup><button className={buttonClass} type="button" disabled={busy || confirmed}
           onClick={() => void mutate(() => api.approveWork(job.id), 'COMPLETED',
             'Đã duyệt bàn giao. Công việc hoàn thành theo trạng thái Marketplace.')}>
@@ -315,15 +307,15 @@ function LegacyWorkLifecycle({ job, user, onJobUpdated, children, footer }: {
       </div>}
     </section>}
 
-    {success && <p className="max-w-215 my-6 mx-0 py-3 px-4 bg-pale-mint text-[14px]" role="status">{success}</p>}
+    {success && <p className="max-w-215 my-6 mx-0 py-3 px-4 bg-pale-mint text-meta" role="status">{success}</p>}
     {mutationError && <p className={authSharedClass} role="alert">{mutationError}</p>}
-    {syncError && <div className={workLifecycleSharedClass} role="alert"><p>{syncError}</p>
+    {syncError && <div className={workLifecycleSharedClass} role="alert"><p className={"mt-0 mx-0 mb-2"}>{syncError}</p>
       <button className={adminDisputesSharedClass} type="button" onClick={() => void retrySync()}>Tải lại trạng thái</button></div>}
     {!historyLoading && !historyError && job.status === 'SUBMITTED_FOR_REVIEW' && !latest &&
       <p className={workLifecycleSharedClass} role="alert">Marketplace chưa trả bản bàn giao để duyệt. Hãy tải lại lịch sử.</p>}
     <nav className="workflow-rail grid grid-cols-7 gap-1 mt-8 pt-4 [border-top-width:1px] [border-top-style:solid] border-t-line [&_span]:min-w-0 [&_span]:py-2 [&_span]:px-1 [&_span]:text-center [&_span]:text-label [&_span]:leading-[1.4] [&_span]:wrap-anywhere upto-780:grid-cols-4 upto-520:grid-cols-3" aria-label="Tiến trình công việc; các bước trình bày, không phải trạng thái API">
-      {railSteps.map((step, index) => <span key={step} className={index === active ? 'current [.workflow-rail_&]:[border-width:2px] [.workflow-rail_&]:border-solid [.workflow-rail_&]:border-ink [.workflow-rail_&]:p-[6px_2px] [.workflow-rail_&]:bg-mint [.workflow-rail_&]:font-[800] [.lifecycle-review_.workflow-rail_&]:bg-[color:color-mix(in_srgb,_var(--color-vermilion)_72%,_var(--color-cream))] [.lifecycle-revision_.workflow-rail_&]:bg-acid'
-        : index < active ? '[.workflow-rail_&]:bg-[color:color-mix(in_srgb,_var(--color-mint)_18%,_var(--color-cream))] [.workflow-rail_&]:font-[600]' : 'future [.workflow-rail_&]:bg-cream [.workflow-rail_&]:text-soft-ink'} aria-current={index === active ? 'step' : undefined}>{step}</span>)}
+      {railSteps.map((step, index) => <span key={step} className={index === active ? 'current [border-width:2px] border-solid border-ink [.workflow-rail_&]:p-[6px_2px] bg-mint font-extrabold [.lifecycle-review_.workflow-rail_&]:bg-[color-mix(in_srgb,var(--color-vermilion)_72%,var(--color-cream))] [.lifecycle-revision_.workflow-rail_&]:bg-acid'
+        : index < active ? 'bg-[color-mix(in_srgb,var(--color-mint)_18%,var(--color-cream))] font-[600]' : 'future bg-cream text-soft-ink'} aria-current={index === active ? 'step' : undefined}>{step}</span>)}
     </nav>
     <HistoryLedger submissions={submissions} loading={historyLoading} error={historyError}
       retry={() => setAttempt(value => value + 1)} />
@@ -372,25 +364,25 @@ function MyWorkRecord({ job, primary }: { job: Job; primary: boolean }) {
   const revisionTerms = contract && Number.isInteger(contract.revisionsUsed) && contract.revisionsUsed >= 0
     && Number.isInteger(contract.maxRevisions) && contract.maxRevisions >= 0;
   const titleId = 'my-work-' + job.id;
-  const status = <span className={'job-progress-marker text-[15px] leading-[1.4] inline-flex items-center gap-[7px] [border-width:1.5px] border-solid border-ink p-[3px_7px] bg-[color:var(--progress-color,_var(--color-ink))] text-[color:var(--progress-text,_var(--color-cream))] font-[750] [border-radius:0] [&_svg]:shrink-0 [.my-work-primary-record_&]:text-[16px] [.my-work-ledger-row_&]:[border-left-width:5px] [.my-work-ledger-row_&]:[border-left-style:solid] [.my-work-ledger-row_&]:border-l-ink [.my-work-ledger-row_&]:pl-[9px] [.my-work-ledger-row_&:where(.my-work-status--cobalt)]:border-cobalt [.my-work-ledger-row_&:where(.my-work-status--vermilion)]:border-vermilion [.my-work-ledger-row_&:where(.my-work-status--acid)]:border-acid [.my-work-ledger-row_&:where(.my-work-status--mint)]:border-mint [:is(.job-identity-row)_&]:[border-width:1.5px] [:is(.job-identity-row)_&]:border-solid [:is(.job-identity-row)_&]:border-ink [:is(.job-identity-row)_&]:p-[3px_7px] [.job-identity-row_&]:bg-[color:var(--progress-color)] [.job-identity-row_&]:text-[color:var(--progress-text)] [.ku-tape_&]:[border-width:0] [.ku-tape_&]:border-none [.ku-tape_&]:border-[color:currentcolor] [.ku-tape_&]:p-[3px_5px] [.explore-job-row:first-child_&]:bg-[color:var(--progress-color)] [.explore-job-row:first-child_&]:text-[color:var(--progress-text)] [.job-editor-preview-paper_&]:[justify-self:start] [.job-editor-preview-paper_&]:text-[14px] upto-1100:[.job-editor-preview-paper>&]:col-[2] my-work-status--' + state.surface + ' ' + jobStateTone(job.status)}>
+  const status = <span className={'job-progress-marker text-[15px] leading-[1.4] inline-flex items-center gap-1.75 [border-width:1.5px] border-solid border-ink p-[3px_7px] bg-(--progress-color,var(--color-ink)) text-(--progress-text,var(--color-cream)) font-[750] rounded-none [&_svg]:shrink-0 in-[.my-work-primary-record]:text-body in-[.my-work-ledger-row]:[border-left-width:5px] in-[.my-work-ledger-row]:[border-left-style:solid] in-[.my-work-ledger-row]:border-l-ink in-[.my-work-ledger-row]:pl-2.25 [.my-work-ledger-row_&:where(.my-work-status--cobalt)]:border-cobalt [.my-work-ledger-row_&:where(.my-work-status--vermilion)]:border-vermilion [.my-work-ledger-row_&:where(.my-work-status--acid)]:border-acid [.my-work-ledger-row_&:where(.my-work-status--mint)]:border-mint [:is(.job-identity-row)_&]:[border-width:1.5px] [:is(.job-identity-row)_&]:border-solid [:is(.job-identity-row)_&]:border-ink [:is(.job-identity-row)_&]:p-[3px_7px] in-[.job-identity-row]:bg-(--progress-color) in-[.job-identity-row]:text-(--progress-text) in-[.ku-tape]:[border-width:0] in-[.ku-tape]:border-none in-[.ku-tape]:border-current in-[.ku-tape]:p-[3px_5px] [.explore-job-row:first-child_&]:bg-(--progress-color) [.explore-job-row:first-child_&]:text-(--progress-text) in-[.job-editor-preview-paper]:[justify-self:start] in-[.job-editor-preview-paper]:text-meta upto-1100:[.job-editor-preview-paper>&]:col-2 my-work-status--' + state.surface + ' ' + jobStateTone(job.status)}>
     <Icon size={20} aria-hidden="true" /><span>{jobLabel(job.status)}</span></span>;
-  const facts = <div className="my-work-facts flex flex-wrap gap-[8px_20px] text-[15px] leading-[1.5] mt-4 [&>span]:inline-flex [&>span]:flex-wrap [&>span]:items-center [&>span]:gap-[6px] [&_svg]:shrink-0 [&_time]:font-[650] [&_strong]:font-[650] [&:empty]:hidden [.my-work-ledger-row_&]:mt-[2px]">
-    {due && <span><CalendarDays size={18} aria-hidden="true" />Hạn bàn giao <time dateTime={due}>{date(due)}</time></span>}
-    {revisionTerms && <span><RotateCcw size={17} aria-hidden="true" />Chỉnh sửa <strong>{contract.revisionsUsed} / {contract.maxRevisions}</strong></span>}
+  const facts = <div className="my-work-facts flex flex-wrap gap-[8px_20px] text-[15px] leading-normal mt-4 [&_svg]:shrink-0 empty:hidden in-[.my-work-ledger-row]:mt-0.5">
+    {due && <span className={"inline-flex flex-wrap items-center gap-1.5"}><CalendarDays size={18} aria-hidden="true" />Hạn bàn giao <time className={"font-[650]"} dateTime={due}>{date(due)}</time></span>}
+    {revisionTerms && <span className={"inline-flex flex-wrap items-center gap-1.5"}><RotateCcw size={17} aria-hidden="true" />Chỉnh sửa <strong className={"font-[650]"}>{contract.revisionsUsed} / {contract.maxRevisions}</strong></span>}
   </div>;
   const copy = <>{!primary && <JobCategoryPlate job={job} />}<h3 id={titleId}>{job.title}</h3>
-    {job.description && <p className="text-[16px] leading-[1.5] m-0 font-[450] [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden [.my-work-ledger-row_&]:[-webkit-line-clamp:1] [.my-work-ledger-row_&]:text-soft-ink">{job.description}</p>}
-    {!!job.skills?.length && <ul className="my-work-skills flex flex-wrap [list-style:none] p-0 m-[12px_0_0] gap-[6px] [&_li]:text-[14px] [&_li]:leading-[1.4] [&_li]:font-[550] [&_li]:p-[3px_7px] [&_li]:bg-cream [&_li]:text-ink [&_li]:[border-width:1px] [&_li]:border-solid [&_li]:border-ink [&_li]:wrap-anywhere" aria-label="Kỹ năng công việc">
-      {job.skills.map(skill => <li key={skill}>{skill}</li>)}
+    {job.description && <p className="text-body leading-normal m-0 font-[450] [display:-webkit-box] [-webkit-line-clamp:2] [-webkit-box-orient:vertical] overflow-hidden in-[.my-work-ledger-row]:[-webkit-line-clamp:1] in-[.my-work-ledger-row]:text-soft-ink">{job.description}</p>}
+    {!!job.skills?.length && <ul className="my-work-skills flex flex-wrap [list-style:none] p-0 m-[12px_0_0] gap-1.5" aria-label="Kỹ năng công việc">
+      {job.skills.map(skill => <li className={"text-meta leading-[1.4] font-[550] p-[3px_7px] bg-cream text-ink [border-width:1px] border-solid border-ink wrap-anywhere"} key={skill}>{skill}</li>)}
     </ul>}
   </>;
-  const action = <div className="my-work-next grid gap-[18px] justify-items-stretch min-w-0 [.my-work-primary-record_&]:[border-left-width:1.5px] [.my-work-primary-record_&]:[border-left-style:solid] [.my-work-primary-record_&]:border-l-[color:currentColor] [.my-work-primary-record_&]:pl-6 upto-1100:[.my-work-primary-record_&]:pl-[18px]">
-    <span className="my-work-budget grid gap-1 text-[15px] leading-[1.4] font-[500] [&_strong]:text-[26px] [&_strong]:leading-[1.2] [&_strong]:tracking-[-.02em] [&_strong]:font-[800] [&_strong]:[font-variant-numeric:tabular-nums] [.my-work-ledger-row_&_strong]:text-[21px]">Ngân sách <strong>{money(job.budgetUsd)}</strong></span>
-    <Link className={primary ? buttonClass : 'inline-flex items-center justify-between gap-[10px] text-[16px] leading-[1.4] font-[700] [text-underline-offset:4px]'} to={'/work/' + job.id}
+  const action = <div className="my-work-next grid gap-4.5 justify-items-stretch min-w-0 in-[.my-work-primary-record]:[border-left-width:1.5px] in-[.my-work-primary-record]:[border-left-style:solid] in-[.my-work-primary-record]:border-l-[currentColor] in-[.my-work-primary-record]:pl-6 upto-1100:in-[.my-work-primary-record]:pl-4.5">
+    <span className="my-work-budget grid gap-1 text-[15px] leading-[1.4] font-medium [.my-work-ledger-row_&_strong]:text-[21px]">Ngân sách <strong className={"text-[26px] leading-[1.2] tracking-[-.02em] font-extrabold [font-variant-numeric:tabular-nums]"}>{money(job.budgetUsd)}</strong></span>
+    <Link className={primary ? buttonClass : 'inline-flex items-center justify-between gap-2.5 text-body leading-[1.4] font-[700] underline-offset-4'} to={'/work/' + job.id}
       aria-label={state.action + ': ' + job.title}>{state.action} <KineticActionArrow /></Link>
   </div>;
-  const context = <div className="text-[15px] leading-[1.5] mt-4 [&>strong]:block [&>strong]:mb-1 [&>strong]:font-[750] [&_p]:text-[length:inherit] [&_p]:leading-[inherit] [&_p]:m-0 [.my-work-ledger-row_&]:mt-2">
-    {state.context && <strong>{state.context}</strong>}<p>{state.copy}</p>
+  const context = <div className="text-[15px] leading-normal mt-4 in-[.my-work-ledger-row]:mt-2">
+    {state.context && <strong className={"block mb-1 font-[750]"}>{state.context}</strong>}<p className={"text-[length:inherit] leading-[inherit] m-0"}>{state.copy}</p>
   </div>;
   if (primary) return <li className="p-[0_6px_6px_0] mb-5">
     <KineticCard variant={state.surface} aria-labelledby={titleId} className="my-work-primary-record grid grid-cols-[150px_minmax(0,_1fr)_240px] gap-7 items-center p-7 [&_h3]:text-[30px] [&_h3]:mt-4 upto-1100:grid-cols-[110px_minmax(0,_1fr)_205px] upto-1100:gap-5 upto-1100:p-[22px] upto-1100:[&_h3]:text-[26px]">
@@ -400,7 +392,7 @@ function MyWorkRecord({ job, primary }: { job: Job; primary: boolean }) {
       {action}
     </KineticCard>
   </li>;
-  return <KineticLedgerRow className={'my-work-ledger-row job-identity-row grid-cols-[86px_minmax(0,_1fr)_220px] gap-6 p-[22px_0] pl-[22px] bg-cream [box-shadow:none] upto-1100:grid-cols-[72px_minmax(0,_1fr)_205px] upto-1100:gap-5 upto-1100:pl-5 upto-1100:[&_h3]:text-[19px] [&::before]:[content:""] [&::before]:absolute [&::before]:left-0 [&::before]:top-4 [&::before]:bottom-4 [&::before]:w-[6px] [&::before]:bg-[color:var(--progress-color,_var(--color-ink))] [&::before]:[border-width:1px] [&::before]:border-solid [&::before]:border-ink upto-1100:[&::before]:w-[5px] ' + jobStateTone(job.status)} aria-labelledby={titleId}
+  return <KineticLedgerRow className={'my-work-ledger-row job-identity-row grid-cols-[86px_minmax(0,1fr)_220px] gap-6 p-[22px_0] pl-5.5 bg-cream [box-shadow:none] upto-1100:grid-cols-[72px_minmax(0,1fr)_205px] upto-1100:gap-5 upto-1100:pl-5 upto-1100:[&_h3]:text-[19px] [&::before]:[content:""] [&::before]:absolute [&::before]:left-0 [&::before]:top-4 [&::before]:bottom-4 [&::before]:w-1.5 [&::before]:bg-(--progress-color,var(--color-ink)) [&::before]:[border-width:1px] [&::before]:border-solid [&::before]:border-ink upto-1100:[&::before]:w-1.25 ' + jobStateTone(job.status)} aria-labelledby={titleId}
     thumbnail={<JobIdentityCluster job={job} />} title={copy} status={status}
     metadata={<>{facts}{context}</>} action={action} />;
 }
@@ -421,17 +413,17 @@ export function MyWork() {
     );
     return () => { active = false; };
   }, [page, attempt]);
-  return <div className="my-work-page min-w-0 [&_h3]:text-[21px] [&_h3]:leading-[1.3] [&_h3]:tracking-[-.02em] [&_h3]:m-[0_0_8px] [&_h3]:font-[800] [&_h3]:wrap-anywhere">
-    <PageHeading eyebrow="" descriptionClassName="[.my-work-page_&]:text-[18px] [.my-work-page_&]:leading-[1.5] [.my-work-page_&]:font-[500] [.my-work-page_&]:max-w-[75ch]"
+  return <div className="my-work-page min-w-0 [&_h3]:text-[21px] [&_h3]:leading-[1.3] [&_h3]:tracking-[-.02em] [&_h3]:m-[0_0_8px] [&_h3]:font-extrabold [&_h3]:wrap-anywhere">
+    <PageHeading eyebrow="" descriptionClassName="[.my-work-page_&]:text-[18px] [.my-work-page_&]:leading-[1.5] in-[.my-work-page]:font-medium [.my-work-page_&]:max-w-[75ch]"
       title={<><span className="relative inline-block">Công việc
-        <RoughBurst seedKey="my-work-heading:left" accent="vermilion" size={40} className="my-work-rays [.my-work-page_&]:absolute [.my-work-page_&]:max-w-[none] top-[-19px] left-[-18px] [transform:rotate(-8deg)]" />
+        <RoughBurst seedKey="my-work-heading:left" accent="vermilion" size={40} className="my-work-rays in-[.my-work-page]:absolute in-[.my-work-page]:max-w-none top-[-19px] left-[-18px] transform-[rotate(-8deg)]" />
       </span>{' '}<span className="my-work-title-emphasis relative inline-block text-vermilion">của bạn.
         <RoughUnderline seedKey="my-work-heading:underline" size={240} />
-        <RoughBurst seedKey="my-work-heading:right" accent="ink" size={42} className="my-work-rays [.my-work-page_&]:absolute [.my-work-page_&]:max-w-[none] right-[-38px] top-[5px] [transform:rotate(92deg)]" />
+        <RoughBurst seedKey="my-work-heading:right" accent="ink" size={42} className="my-work-rays in-[.my-work-page]:absolute in-[.my-work-page]:max-w-none right-[-38px] top-[5px] transform-[rotate(92deg)]" />
       </span></>}
       description="Các công việc đã được giao và bước tiếp theo của bạn từ Marketplace." />
     <section className="my-work-results min-w-0" aria-label="Công việc được giao" aria-busy={loading}>
-    <header className="my-work-results-heading flex flex-wrap items-baseline justify-between gap-[10px_24px] mb-5 [&_h2]:text-[26px] [&_h2]:leading-[1.3] [&_h2]:tracking-[-.025em] [&_h2]:m-0 [&_p]:text-[16px] [&_p]:leading-[1.4] [&_p]:font-[500] [&_p]:text-soft-ink [&_p]:m-0 [&_p_strong]:text-ink [&_p_strong]:text-[24px] [&_p_strong]:mr-[5px]"><h2>Hồ sơ công việc</h2>
+    <header className="my-work-results-heading flex flex-wrap items-baseline justify-between gap-[10px_24px] mb-5 [&_h2]:text-[26px] [&_h2]:leading-[1.3] [&_h2]:tracking-tight [&_h2]:m-0 [&_p]:text-body [&_p]:leading-[1.4] [&_p]:font-medium [&_p]:text-soft-ink [&_p]:m-0 [&_p_strong]:text-ink [&_p_strong]:text-[24px] [&_p_strong]:mr-1.25"><h2>Hồ sơ công việc</h2>
       {!loading && !error && result && <p aria-live="polite"><strong>{result.totalElements}</strong> công việc được giao</p>}
     </header>
     {loading ? <StatePanel kind="loading" title="Đang tải công việc" body="Đang lấy công việc đã giao từ Marketplace." />

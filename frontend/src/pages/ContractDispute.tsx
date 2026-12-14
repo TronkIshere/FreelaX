@@ -20,7 +20,7 @@ export function DisputeError({ error }: { error: unknown }) {
 }
 export function DisputeLink({ url }: { url: string | null | undefined }) {
   const safe = url ? httpsUrl(url) : null;
-  return safe?.hostname ? <div className={contractDisputeSharedClass}><span className="wrap-anywhere">{safe.hostname} · {safe.href}</span><a href={safe.href} target="_blank" rel="noopener noreferrer">Mở bằng chứng ↗</a></div> : url ? <p>Liên kết không có định dạng HTTPS an toàn.</p> : null;
+  return safe?.hostname ? <div className={contractDisputeSharedClass}><span className="wrap-anywhere">{safe.hostname} · {safe.href}</span><a className={"w-fit max-w-full font-[650] underline-offset-4"} href={safe.href} target="_blank" rel="noopener noreferrer">Mở bằng chứng ↗</a></div> : url ? <p>Liên kết không có định dạng HTTPS an toàn.</p> : null;
 }
 export function DisputeRecord({ dispute }: { dispute: Dispute }) {
   return <>
@@ -163,15 +163,15 @@ export function ContractDispute({ contractId, user, dispute, ready, eligible, bl
         : <button className={buttonClass} type="button" disabled={!enabled || (!dispute.negotiationProposedBy && !negotiationReason.trim())} onClick={() => void negotiate()}>{dispute.negotiationProposedBy ? 'Đồng ý đề xuất' : 'Gửi đề xuất'}</button>}
     </section>}
     {!dispute && eligible && !opening && <button className={buttonSecondaryClass} disabled={!enabled} onClick={() => setOpening(true)}>Mở hồ sơ tranh chấp</button>}
-    {formVisible && <form className="dispute-form max-w-190 my-6 [&_label]:grid [&_label]:gap-2 [&_label]:my-4 [&_fieldset]:min-w-0 [&_fieldset]:p-4 [&_fieldset]:[border-width:1px] [&_fieldset]:border-solid [&_fieldset]:border-ink [&_input]:w-full [&_textarea]:w-full [&_select]:w-full" onSubmit={mutate}>
+    {formVisible && <form className="dispute-form max-w-190 my-6" onSubmit={mutate}>
       {!dispute && <><p>Xác nhận mở tranh chấp sẽ khóa bàn giao và review để Admin xem xét.</p>
-        <label>Mã lý do<input required maxLength={60} disabled={!enabled || frozen} value={reasonCode} onChange={e => setReason(e.target.value)} /></label>
-        <label>Mô tả tranh chấp<textarea required maxLength={2000} disabled={!enabled || frozen} value={description} onChange={e => setDescription(e.target.value)} /></label></>}
-      <fieldset disabled={!enabled || frozen}><legend>{dispute ? 'Bổ sung bằng chứng' : 'Bằng chứng ban đầu (tùy chọn)'}</legend>
-        <label>Loại bằng chứng<select value={kind} onChange={e => setKind(e.target.value as typeof kind)}><option value="TEXT">Nội dung</option><option value="LINK">Liên kết HTTPS</option></select></label>
-        <label>Nội dung bằng chứng<textarea maxLength={2000} value={text} onChange={e => setText(e.target.value)} /></label>
-        {kind === 'LINK' && <label>URL HTTPS<input type="url" maxLength={2048} value={url} onChange={e => setUrl(e.target.value)} /></label>}
-        <label>SHA-256 (tùy chọn)<input maxLength={64} value={sha256} onChange={e => setHash(e.target.value)} /></label>
+        <label className={"grid gap-2 my-4"}>Mã lý do<input className={"w-full"} required maxLength={60} disabled={!enabled || frozen} value={reasonCode} onChange={e => setReason(e.target.value)} /></label>
+        <label className={"grid gap-2 my-4"}>Mô tả tranh chấp<textarea className={"w-full"} required maxLength={2000} disabled={!enabled || frozen} value={description} onChange={e => setDescription(e.target.value)} /></label></>}
+      <fieldset className={"min-w-0 p-4 [border-width:1px] border-solid border-ink"} disabled={!enabled || frozen}><legend>{dispute ? 'Bổ sung bằng chứng' : 'Bằng chứng ban đầu (tùy chọn)'}</legend>
+        <label className={"grid gap-2 my-4"}>Loại bằng chứng<select className={"w-full"} value={kind} onChange={e => setKind(e.target.value as typeof kind)}><option value="TEXT">Nội dung</option><option value="LINK">Liên kết HTTPS</option></select></label>
+        <label className={"grid gap-2 my-4"}>Nội dung bằng chứng<textarea className={"w-full"} maxLength={2000} value={text} onChange={e => setText(e.target.value)} /></label>
+        {kind === 'LINK' && <label className={"grid gap-2 my-4"}>URL HTTPS<input className={"w-full"} type="url" maxLength={2048} value={url} onChange={e => setUrl(e.target.value)} /></label>}
+        <label className={"grid gap-2 my-4"}>SHA-256 (tùy chọn)<input className={"w-full"} maxLength={64} value={sha256} onChange={e => setHash(e.target.value)} /></label>
         <button className={adminDisputesSharedClass} type="button" onClick={addEvidence}>Thêm vào lần gửi</button>
       </fieldset>
       <p className={metadataClass}>{(attempt?.payload || items).length}/10 bằng chứng trong lần gửi. Bằng chứng đã gửi không thể sửa hoặc xóa.</p>

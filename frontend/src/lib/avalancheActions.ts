@@ -99,3 +99,13 @@ export function deliveryDateSeconds(value: string): number | null {
   const ms = new Date(value).getTime();
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
 }
+
+/** The deadline of an EIP-2612 Permit offered with a v2 fund action, or null when the typed data is not a permit. */
+export function permitDeadlineOf(typedData: string | null | undefined): number | null {
+  if (!typedData) return null;
+  try {
+    const parsed = JSON.parse(typedData) as { primaryType?: string; message?: { deadline?: string | number } };
+    const deadline = Number(parsed.message?.deadline);
+    return parsed.primaryType === 'Permit' && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
+  } catch { return null; }
+}

@@ -769,3 +769,17 @@ original reasoning. Do not add routine progress entries.
   - **Visual comparison against `445bdbf`:** 416 differing property values out of 1,060 states x 3 widths, none on a production
     screen.
   - **NOT VALIDATED:** compose drivers; full app with real MySQL/Redis.
+
+### L-063: Audit follow-up: lint to zero, Foundry flake, shorter class strings (2026-12-14)
+- **Authority:** owner request in session ("sửa tiếp cái này", the four exceptions of the audit report); engineering decided
+  under section 8. Pushed to `origin/master` on owner instruction "Push đi" (2026-12-14).
+- **Change:**
+  - ESLint 31 warnings to 0, gate `--max-warnings 0`.
+  - `Deploy.t.sol`: V1 and V2 local deploys run in one test, because both write the same manifest file.
+  - Class strings rewritten by component-graph analysis checked against the Tailwind cascade: dead and dominated tokens
+    removed, always-true contexts stripped, descendant rules moved onto their elements, canonical spelling.
+- **Results:**
+  - frontend `npm run verify` PASS (arch, lint 0, tsc, 33 files / 903, build);
+  - Foundry 97 pass / 1 skipped, 3 runs in a row;
+  - visual harness against `0079014`: 0 differences on 1,060 states at 12 widths.
+  - **NOT RE-RUN:** Java suites (no Java change).

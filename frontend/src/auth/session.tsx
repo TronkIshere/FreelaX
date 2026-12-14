@@ -1,23 +1,7 @@
 import { solanaUiEnabled } from '@/lib/solanaUi';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { SessionContext, type Session, type SessionContextValue } from './useSession';
 import { api, ApiError } from '@/api/client';
-import type { User } from '@/api/types';
-
-type Session =
-  | { status: 'checking' }
-  | { status: 'guest'; reason?: string }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; user: User };
-
-interface SessionContextValue {
-  session: Session;
-  retryRestore: () => void;
-  signIn: (email: string, password: string) => Promise<void>;
-  signOut: () => Promise<void>;
-  reconcileUser: () => Promise<void>;
-}
-
-const SessionContext = createContext<SessionContextValue | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>({ status: 'checking' });
@@ -69,10 +53,4 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   };
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
-}
-
-export function useSession(): SessionContextValue {
-  const value = useContext(SessionContext);
-  if (!value) throw new Error('SessionProvider is missing.');
-  return value;
 }

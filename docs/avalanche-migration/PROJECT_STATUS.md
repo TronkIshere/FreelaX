@@ -927,3 +927,18 @@ Report: [REPOSITORY_AUDIT_REPORT.md](../../REPOSITORY_AUDIT_REPORT.md).
 - **Rename note:** `AvalancheV7MySqlIT` is now `EvmWalletAndPendingAuthorizationMySqlIT`, and `AvalancheV8MySqlIT` is now
   `AvalanchePayoutRequestMySqlIT`. Earlier entries in this file and in the log keep the old names as history.
 - Baselines for section 7: marketplace 472, misa 26, gateway 132/129/3, Foundry 99 (98 pass, 1 skipped), frontend 33 / 903.
+
+## Change note (2026-12-14): audit follow-up (lint, Foundry flake, class strings, bundle)
+Report: [REPOSITORY_AUDIT_REPORT.md](../../REPOSITORY_AUDIT_REPORT.md) section 6. Engineering decided (section 8 rules:
+reversible, no persisted data, no API or contract change).
+- **Owner decision (2026-12-14, in session):** "Push đi": push this one commit to `origin/master` (fast-forward from
+  `0079014`). Nothing else is authorized by it.
+- **Frontend ESLint:** 31 warnings fixed, now 0. The ratchet is now `--max-warnings 0`.
+- **Foundry:** the flaky `Deploy.t.sol` test is fixed in the test only. The two local deploy runs share
+  `deployments/LOCAL_SIMULATION.json`, so one test now runs them in sequence. `script/` and `src/` are unchanged.
+- **Frontend class strings:**
+  - shortened by static analysis: class tokens 11,179 to 9,933, ancestor-context tokens 2,702 to 400;
+  - visual harness: 0 differing computed properties on 1,060 states at 12 widths;
+  - CSS gzip 46.3 to 41.1 kB, JS gzip 327.7 to 322.4 kB.
+- **Baselines for section 7:** Foundry **98 (97 pass, 1 skipped)**, 10 suites. Two tests were merged, so this is not a
+  regression. Frontend 33 files / 903; the Java suites did not change and were not re-run.

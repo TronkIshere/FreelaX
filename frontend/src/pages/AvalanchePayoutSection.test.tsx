@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
 import { AvalancheEscrowPanel } from './AvalancheEscrowPanel';
-import { AvalanchePayoutSection, PAYOUT_STATUS_TEXT, UNSUPPORTED_REASON_TEXT } from './AvalanchePayoutSection';
+import { AvalanchePayoutSection } from './AvalanchePayoutSection';
+import { PAYOUT_STATUS_TEXT, UNSUPPORTED_REASON_TEXT } from '@/lib/avalanchePresentation';
 import type { AvalancheContractView, AvalanchePayoutView } from '@/api/avalancheTypes';
 import type { EvmWallet } from '@/api/evmWallet';
 

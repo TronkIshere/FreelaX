@@ -1,22 +1,18 @@
 import { adminDisputesShared2Class, adminDisputesSharedClass, buttonClass, buttonSecondaryClass, contractCancellationSharedClass, feedbackDocumentClass, metadataClass } from '@/components/ui/classNames';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError, hasAuthority } from '@/api/client';
+import { api, ApiError } from '@/api/client';
 import { ActionGroup, EvidenceDisclosure, FactGrid, SectionHeading } from '@/components/ui/PageBlocks';
 import { DisputeError } from './ContractDispute';
 import { ratingUpdated, validateReview } from '@/lib/profileContracts';
 import { localInstant } from '@/lib/workflowContracts';
 import type { ContractSettlement, Job, Review, ReviewInput, User } from '@/api/types';
+import { reviewOpportunity } from './reviewOpportunity';
 
-export function reviewOpportunity(job: Job, user: User, settlement: ContractSettlement | null, rows: Review[], blocked = false) {
-  return !blocked && (user.id === job.clientUserId || user.id === job.freelancerId) && !hasAuthority(user, 'ROLE_ADMIN') && job.status === 'COMPLETED' && job.contract?.status === 'COMPLETED' && job.contract.milestoneStatus === 'RELEASED'
-    && settlement?.contractId === job.contract.id && settlement.jobId === job.id && settlement.milestoneId === job.contract.milestoneId && settlement.moneyStatus === 'SUCCEEDED'
-    && rows.some(r => r.contractId === job.contract?.id && r.reviewerId === user.id && r.revieweeId === (user.id === job.clientUserId ? job.freelancerId : job.clientUserId) && !r.submitted);
-}
 export function ReviewRecord({ review, user, mode = 'public' }: { review: Review; user: User; mode?: 'public' | 'participant' | 'admin' }) {
   const own = review.reviewerId === user.id;
   const visible = review.submitted && (mode === 'admin' || !!review.publishedAt || (mode === 'participant' && own));
-  return <article className="review-record py-[1.5rem] [border-bottom-width:1px] [border-bottom-style:solid] border-b-ink wrap-anywhere"><SectionHeading level={3} title={own ? 'Đánh giá của bạn' : 'Đánh giá từ đối tác'} />
+  return <article className="review-record py-6 [border-bottom-width:1px] [border-bottom-style:solid] border-b-ink wrap-anywhere"><SectionHeading level={3} title={own ? 'Đánh giá của bạn' : 'Đánh giá từ đối tác'} />
     {!visible ? <p>Nội dung chưa được công bố cho bạn.</p> : <>
       <FactGrid facts={[
         { label: 'Tổng thể', value: review.overall == null ? 'Chưa có điểm' : `${review.overall} / 5` },
@@ -43,7 +39,7 @@ export function ReviewReport({ review, user, onRefresh }: { review: Review; user
     catch (e) { setError(e); await onRefresh().catch(() => undefined); }
     finally { lock.current = false; setBusy(false); }
   }
-  return <section className="review-report [&_label]:grid [&_label]:gap-[.5rem] [&_label]:my-[1rem] [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:min-h-[7rem] my-[1rem_2rem]"><DisputeError error={error} />{sent || review.reported ? <p role="status">Đã gửi báo cáo để xem xét. Báo cáo không tự ẩn nội dung.</p> : <>
+  return <section className="review-report [&_label]:grid [&_label]:gap-2 [&_label]:my-4 [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:min-h-28 my-[1rem_2rem]"><DisputeError error={error} />{sent || review.reported ? <p role="status">Đã gửi báo cáo để xem xét. Báo cáo không tự ẩn nội dung.</p> : <>
     <button className={adminDisputesSharedClass} onClick={() => setOpen(!open)}>Báo cáo nhận xét</button>
     {open && <form onSubmit={e => { e.preventDefault(); void report(); }}><label>Lý do báo cáo<textarea maxLength={2000} value={reason} disabled={busy} onChange={e => setReason(e.target.value)} /></label><button className={buttonSecondaryClass} disabled={busy}>Gửi báo cáo để xem xét</button></form>}
   </>}</section>;
@@ -70,7 +66,7 @@ export function ContractReviews({ job, user, settlement, blocked = false, onOppo
     finally { if (current === generation.current) reading.current = false; }
     return null;
   }, [id, readScope]);
-  useEffect(() => { setRows(null); setIneligible(false); void load(); return () => { generation.current++; }; }, [id, user.id]);
+  useEffect(() => { setRows(null); setIneligible(false); void load(); const requests = generation; return () => { requests.current++; }; }, [load]);
   const own = rows?.find(r => r.reviewerId === user.id);
   // Invitations are created after completion by the server scheduler. Re-read
   // while awaiting an invitation/publication; time and focus never grant eligibility.
@@ -112,10 +108,10 @@ export function ContractReviews({ job, user, settlement, blocked = false, onOppo
     } finally { lock.current = false; setBusy(false); }
   }
   const rating = (label: string, value: number, change: (v: number) => void) => <label>{label}<select aria-label={label} value={value} disabled={busy || uncertain || !!intent} onChange={e => change(Number(e.target.value))}><option value={0}>Chọn điểm</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} / 5</option>)}</select></label>;
-  return <section id="contract-reviews" className="contract-reviews scroll-mt-8 my-[2.5rem] min-w-0 [.lifecycle>&]:[border-top-width:3px] [.lifecycle>&]:[border-top-style:solid] [.lifecycle>&]:border-t-ink [.lifecycle>&]:pt-5"><SectionHeading title="Đánh giá hợp đồng" description="Đánh giá hai chiều; không thể sửa hoặc xóa sau khi gửi." />
+  return <section id="contract-reviews" className="contract-reviews scroll-mt-8 my-10 min-w-0 [.lifecycle>&]:[border-top-width:3px] [.lifecycle>&]:[border-top-style:solid] [.lifecycle>&]:border-t-ink [.lifecycle>&]:pt-5"><SectionHeading title="Đánh giá hợp đồng" description="Đánh giá hai chiều; không thể sửa hoặc xóa sau khi gửi." />
     <DisputeError error={error} />{notice && <p role="status">{notice}</p>}
     {!rows ? <p role="status">Đang đọc đánh giá…</p> : !rows.length ? <p>Chưa có lời mời đánh giá từ máy chủ.</p> : rows.map(r => <div key={r.id}><ReviewRecord review={r} user={user} mode="participant" /><ReviewReport review={r} user={user} onRefresh={async () => { await load(); }} /></div>)}
-    {opportunity && <form className="review-composer max-w-[54rem] my-[2rem] py-[1.5rem] [border-top-width:2px] [border-top-style:solid] border-t-ink [&_fieldset]:min-w-0 [&_fieldset]:m-[0_0_1.25rem] [&_fieldset]:p-0 [&_fieldset]:[border-width:0] [&_fieldset]:border-none [&_fieldset]:border-[color:currentcolor] [&_label]:grid [&_label]:gap-[.5rem] [&_label]:my-[1rem] [&_select]:w-full [&_select]:min-w-0 [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:min-h-[7rem]" onSubmit={e => { e.preventDefault(); void submit(); }}><SectionHeading title="Đánh giá đối tác" level={3} />
+    {opportunity && <form className="review-composer max-w-216 my-8 py-6 [border-top-width:2px] [border-top-style:solid] border-t-ink [&_fieldset]:min-w-0 [&_fieldset]:m-[0_0_1.25rem] [&_fieldset]:p-0 [&_fieldset]:[border-width:0] [&_fieldset]:border-none [&_fieldset]:border-current [&_label]:grid [&_label]:gap-2 [&_label]:my-4 [&_select]:w-full [&_select]:min-w-0 [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:min-h-28" onSubmit={e => { e.preventDefault(); void submit(); }}><SectionHeading title="Đánh giá đối tác" level={3} />
       {rating('Tổng thể', draft.overall, v => setDraft(d => ({ ...d, overall: v })))}
       {rating('Giao tiếp', draft.dimensions.communication, v => setDraft(d => ({ ...d, dimensions: { ...d.dimensions, communication: v } })))}
       {rating(user.userType === 'CLIENT' ? 'Chất lượng bàn giao' : 'Độ rõ ràng của yêu cầu', draft.dimensions.requirementsOrQuality, v => setDraft(d => ({ ...d, dimensions: { ...d.dimensions, requirementsOrQuality: v } })))}

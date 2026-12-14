@@ -55,14 +55,18 @@ contract DeployGuardTest is Test {
         script.run();
     }
 
-    function test_localRunDeploysTheStackGrantsTheSignerRoleAndWritesTheManifest() public {
+    // Both runs write ./deployments/LOCAL_SIMULATION.json and forge runs tests in parallel: one test keeps them in sequence.
+    function test_localRunsDeployTheStackAndWriteTheManifest() public {
         address arbiter = makeAddr("arbiter");
+        address fallbackArbiter = makeAddr("fallbackArbiter");
         address signer = makeAddr("signer");
         vm.setEnv("DEPLOY_ENVIRONMENT", "LOCAL_SIMULATION");
         vm.setEnv("ARBITER", vm.toString(arbiter));
+        vm.setEnv("FALLBACK_ARBITER", vm.toString(fallbackArbiter));
         vm.setEnv("AUTH_SIGNER", vm.toString(signer));
         vm.chainId(31337);
-        (FreelaXEscrow escrow, address token) = script.run();
+
+        (FreelaXEscrow escrow, address token) = new Deploy().run();
         assertTrue(escrow.hasRole(escrow.AUTH_SIGNER_ROLE(), signer));
         assertEq(escrow.defaultArbiter(), arbiter);
         assertEq(address(escrow.token()), token);
@@ -72,31 +76,19 @@ contract DeployGuardTest is Test {
         assertEq(vm.parseJsonUint(manifest, ".chainId"), 31337);
         assertEq(vm.parseJsonAddress(manifest, ".escrow"), address(escrow));
         assertEq(vm.parseJsonString(manifest, ".tokenKind"), "MOCK");
-    }
-}
 
-contract DeployV2Test is Test {
-    function test_v2LocalRunDeploysWithTheFallbackArbiterAndWritesVersion2() public {
-        DeployV2 script = new DeployV2();
-        address arbiter = makeAddr("arbiter");
-        address fallbackArbiter = makeAddr("fallbackArbiter");
-        address signer = makeAddr("signer");
-        vm.setEnv("DEPLOY_ENVIRONMENT", "LOCAL_SIMULATION");
-        vm.setEnv("ARBITER", vm.toString(arbiter));
-        vm.setEnv("FALLBACK_ARBITER", vm.toString(fallbackArbiter));
-        vm.setEnv("AUTH_SIGNER", vm.toString(signer));
-        vm.chainId(31337);
-        (FreelaXEscrowV2 escrow,) = script.runV2();
-        assertTrue(escrow.hasRole(escrow.AUTH_SIGNER_ROLE(), signer));
-        assertEq(escrow.defaultFallbackArbiter(), fallbackArbiter);
-        string memory manifest = vm.readFile("./deployments/LOCAL_SIMULATION.json");
+        (FreelaXEscrowV2 escrowV2,) = new DeployV2().runV2();
+        assertTrue(escrowV2.hasRole(escrowV2.AUTH_SIGNER_ROLE(), signer));
+        assertEq(escrowV2.defaultFallbackArbiter(), fallbackArbiter);
+        manifest = vm.readFile("./deployments/LOCAL_SIMULATION.json");
         assertEq(vm.parseJsonString(manifest, ".contractVersion"), "2");
         assertEq(vm.parseJsonAddress(manifest, ".fallbackArbiter"), fallbackArbiter);
     }
 
+    // Every test sets the same environment values, so parallel tests never read another test's DEPLOY_ENVIRONMENT.
     function test_v2RefusesMainnet() public {
         DeployV2 script = new DeployV2();
-        vm.setEnv("DEPLOY_ENVIRONMENT", "AVALANCHE_FUJI");
+        vm.setEnv("DEPLOY_ENVIRONMENT", "LOCAL_SIMULATION");
         vm.chainId(43114);
         vm.expectRevert(abi.encodeWithSelector(Deploy.MainnetForbidden.selector, uint256(43114)));
         script.runV2();

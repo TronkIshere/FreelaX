@@ -5,7 +5,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { api, ApiError, hasAuthority } from '@/api/client';
-import { SessionProvider, useSession } from '@/auth/session';
+import { SessionProvider } from '@/auth/session';
+import { useSession } from '@/auth/useSession';
 import type { User } from '@/api/types';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

@@ -2,14 +2,12 @@ import { buttonClass, buttonSecondaryClass, metadataClass } from '@/components/u
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '@/api/client';
 import { ActionGroup, SectionHeading } from '@/components/ui/PageBlocks';
-import { availableAvalancheActions, deliveryDateSeconds, offersForChainState, type AvalancheActionOffer } from '@/lib/avalancheActions';
+import { availableAvalancheActions, deliveryDateSeconds, offersForChainState, permitDeadlineOf, type AvalancheActionOffer } from '@/lib/avalancheActions';
 import type { AvalancheActionInput, AvalancheContractView } from '@/api/avalancheTypes';
 import { actionText, offerText, chainInstant, chainStatusText, walletErrorText, environmentBadge, environmentBanner, explorerTxUrl, issuerAlertText, shortHash, stateText, tokenLabel, usdcFromBaseUnits } from '@/lib/avalanchePresentation';
 import { EvmWallet, WalletError } from '@/api/evmWallet';
 import { AvalanchePayoutSection } from './AvalanchePayoutSection';
 import type { ContractSubmission, Dispute, User } from '@/api/types';
-
-export const avalancheUiEnabled = () => import.meta.env.VITE_AVALANCHE_ENABLED === 'true';
 
 type Props = {
   contractId: string; user: User; isClient: boolean; isFreelancer: boolean;
@@ -26,16 +24,6 @@ function message(error: unknown): string {
   if (error instanceof WalletError) return walletErrorText(error);
   if (error instanceof ApiError) return error.message;
   return 'Không thể hoàn tất thao tác. Hãy thử lại.';
-}
-
-/** The deadline of an EIP-2612 Permit offered with a v2 fund action, or null when the typed data is not a permit. */
-export function permitDeadlineOf(typedData: string | null | undefined): number | null {
-  if (!typedData) return null;
-  try {
-    const parsed = JSON.parse(typedData) as { primaryType?: string; message?: { deadline?: string | number } };
-    const deadline = Number(parsed.message?.deadline);
-    return parsed.primaryType === 'Permit' && Number.isSafeInteger(deadline) && deadline > 0 ? deadline : null;
-  } catch { return null; }
 }
 
 export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer, isArbiter = false, submissions = [], dispute = null, onChanged, walletFactory, termsFingerprint = null }: Props) {
@@ -213,7 +201,7 @@ export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer,
   const offered = offersForChainState(allowed, view.chain, isClient, Math.floor(Date.now() / 1000)); // R12 mutual-settle: Disputed only
   return <section className="review-action avalanche-panel min-w-0 pb-6" aria-label="Ký quỹ Avalanche">
     <SectionHeading title="Ký quỹ Avalanche" />
-    {env && <p className={'avalanche-banner p-[0.5rem_0.75rem] [border-radius:6px] [border-width:1px] border-solid border-[color:currentColor] [&.simulated]:bg-pale-amber [&.simulated]:text-deep-warning-ink [&.testnet]:bg-sky-cobalt [&.testnet]:text-deep-cobalt' + (env.simulated ? ' simulated' : ' testnet')} role="note">
+    {env && <p className={'avalanche-banner p-[0.5rem_0.75rem] rounded-md [border-width:1px] border-solid border-[currentColor] [&.simulated]:bg-pale-amber [&.simulated]:text-deep-warning-ink [&.testnet]:bg-sky-cobalt [&.testnet]:text-deep-cobalt' + (env.simulated ? ' simulated' : ' testnet')} role="note">
       <strong>{environmentBadge(env)}</strong> — {environmentBanner(env)}
     </p>}
     {error && <p role="alert">{error}</p>}
@@ -260,14 +248,14 @@ export function AvalancheEscrowPanel({ contractId, user, isClient, isFreelancer,
         {!a.wallet && a.walletUnavailableReason && <small> {a.walletUnavailableReason}</small>}
       </span>)}
     </ActionGroup>}
-    {onAvalanche && <ul className="avalanche-transactions [list-style:none] p-0 grid gap-[0.5rem]" aria-label="Giao dịch ký quỹ">
+    {onAvalanche && <ul className="avalanche-transactions [list-style:none] p-0 grid gap-2" aria-label="Giao dịch ký quỹ">
       {view.transactions.map(t => {
         const s = stateText(t.status);
         const link = env ? explorerTxUrl(env.explorerBaseUrl, t.txHash) : null;
         return <li key={t.id} data-state={t.status}>
           <span>{actionText(t.action)}</span>{' '}
-          <span className={'badge [.avalanche-transactions_&]:inline-block [.avalanche-transactions_&]:p-[0_0.5rem] [.avalanche-transactions_&]:[border-radius:999px] [.avalanche-transactions_&]:[border-width:1px] [.avalanche-transactions_&]:border-solid [.avalanche-transactions_&]:border-[color:currentColor] [.avalanche-transactions_&]:text-[0.8rem] [.avalanche-transactions_&:where(.tone-success)]:text-success-ink [.avalanche-transactions_&:where(.tone-danger)]:text-danger-ink [.avalanche-transactions_&:where(.tone-warning)]:text-warning-ink tone-' + s.tone} title={s.detail}>{s.label}</span>{' '}
-          {env && <span className="badge [.avalanche-transactions_&]:inline-block [.avalanche-transactions_&]:p-[0_0.5rem] [.avalanche-transactions_&]:[border-radius:999px] [.avalanche-transactions_&]:[border-width:1px] [.avalanche-transactions_&]:border-solid [.avalanche-transactions_&]:border-[color:currentColor] [.avalanche-transactions_&]:text-[0.8rem] [.avalanche-transactions_&:where(.tone-success)]:text-success-ink [.avalanche-transactions_&:where(.tone-danger)]:text-danger-ink [.avalanche-transactions_&:where(.tone-warning)]:text-warning-ink">{environmentBadge({ environment: env.environment, simulated: t.chainId === 31337 })}</span>}{' '}
+          <span className={'badge inline-block p-[0_0.5rem] rounded-[999px] [border-width:1px] border-solid border-[currentColor] text-[0.8rem] [.avalanche-transactions_&:where(.tone-success)]:text-success-ink [.avalanche-transactions_&:where(.tone-danger)]:text-danger-ink [.avalanche-transactions_&:where(.tone-warning)]:text-warning-ink tone-' + s.tone} title={s.detail}>{s.label}</span>{' '}
+          {env && <span className="badge inline-block p-[0_0.5rem] rounded-[999px] [border-width:1px] border-solid border-[currentColor] text-[0.8rem] [.avalanche-transactions_&:where(.tone-success)]:text-success-ink [.avalanche-transactions_&:where(.tone-danger)]:text-danger-ink [.avalanche-transactions_&:where(.tone-warning)]:text-warning-ink">{environmentBadge({ environment: env.environment, simulated: t.chainId === 31337 })}</span>}{' '}
           {t.txHash && (link ? <a href={link} target="_blank" rel="noreferrer noopener">{shortHash(t.txHash)}</a> : <code>{shortHash(t.txHash)}</code>)}
           <small> {s.detail}</small>
           {t.errorClass && <small> Mã lỗi: {t.errorClass}</small>}

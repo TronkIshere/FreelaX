@@ -116,7 +116,7 @@ function UnifiedFundingPanel({ job, user, onJobUpdated, blocked = false, operati
       {owner && flow.termsStatus === 'DRAFT' && <button className={buttonClass} disabled={busy || blocked || loading || !bank?.ready} onClick={() => void openOrder()}>Bắt đầu thanh toán</button>}
       {owner && usdOrder?.status === 'AWAITING_CLIENT' && !confirm && <button className={buttonClass} disabled={busy || blocked || loading} onClick={() => setConfirm(true)}>Xem và xác nhận thanh toán</button>}
       {owner && usdOrder?.status === 'AWAITING_CLIENT' && confirm && <div className={approvalConfirmClass} role="group" aria-label="Xác nhận thanh toán">
-        <p>Bạn xác nhận thanh toán {flow.grossUsd} USD cho công việc này. Công việc bắt đầu sau khi khoản tiền được xác nhận và giữ an toàn.</p>
+        <p className={"max-w-(--content-measure) m-0 text-[15px]"}>Bạn xác nhận thanh toán {flow.grossUsd} USD cho công việc này. Công việc bắt đầu sau khi khoản tiền được xác nhận và giữ an toàn.</p>
         <ActionGroup><button className={buttonClass} disabled={busy || blocked} onClick={() => void submitOrder()}>Xác nhận thanh toán</button><button className={buttonSecondaryClass} disabled={busy} onClick={() => setConfirm(false)}>Quay lại</button></ActionGroup>
       </div>}
       {usdOrder?.status === 'PENDING' && <p role="status">Đang chờ xác nhận thanh toán.</p>}
@@ -147,9 +147,9 @@ function ClientBankForm({ blocked, onSaved }: { blocked: boolean; onSaved: (bank
   }
   return <form className={bankFormClass} onSubmit={save} aria-label="Tài khoản ngân hàng Client">
     <p>Cần tài khoản ngân hàng Client trước khi tạo USD order; khoản hoàn USD (nếu có) trả về tài khoản này.</p>
-    <label>Ngân hàng<select value={bankCode} disabled={busy} onChange={e => setBankCode(e.target.value as BankCode)}>{banks.map(code => <option key={code}>{code}</option>)}</select></label>
-    <label>Số tài khoản · 6–34 chữ số<input required pattern="[0-9]{6,34}" maxLength={34} inputMode="numeric" autoComplete="off" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} /></label>
-    <label>Tên chủ tài khoản<input required minLength={2} maxLength={255} autoComplete="off" value={holder} disabled={busy} onChange={e => setHolder(e.target.value)} /></label>
+    <label className={"grid gap-2 font-[650]"}>Ngân hàng<select value={bankCode} disabled={busy} onChange={e => setBankCode(e.target.value as BankCode)}>{banks.map(code => <option key={code}>{code}</option>)}</select></label>
+    <label className={"grid gap-2 font-[650]"}>Số tài khoản · 6–34 chữ số<input required pattern="[0-9]{6,34}" maxLength={34} inputMode="numeric" autoComplete="off" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} /></label>
+    <label className={"grid gap-2 font-[650]"}>Tên chủ tài khoản<input required minLength={2} maxLength={255} autoComplete="off" value={holder} disabled={busy} onChange={e => setHolder(e.target.value)} /></label>
     {error && <p role="alert" className={authSharedClass}>{error}</p>}
     <ActionGroup><button className={buttonClass} disabled={blocked || busy}>{busy ? 'Đang lưu…' : 'Lưu ngân hàng'}</button></ActionGroup>
   </form>;
@@ -186,8 +186,12 @@ function SimulatedFundingPanel({ job, user, onJobUpdated, blocked = false, opera
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { onMutationChange?.(busy); }, [busy, onMutationChange]);
+  // Read when reconciliation finishes; a status change alone does not start a new reconciliation.
+  const jobStatus = useRef(job.status);
+  useEffect(() => { jobStatus.current = job.status; }, [job.status]);
+  const contractId = contract?.id, milestoneId = contract?.milestoneId;
   useEffect(() => {
-    if (!participant || !contract?.milestoneId) { setLoading(false); return; }
+    if (!participant || !contractId || !milestoneId) { setLoading(false); return; }
     let active = true;
     initialized.current = false;
     async function load() {
@@ -195,11 +199,11 @@ function SimulatedFundingPanel({ job, user, onJobUpdated, blocked = false, opera
         const previous = readAttempt<FundingAttempt>(scope);
         if (previous && (!previous.key || !previous.amount || !previous.currency)) throw new Error();
         attempt.current = previous;
-        const [current, bankState] = await Promise.all([api.funding(contract!.id, contract!.milestoneId!), owner ? api.clientBank() : Promise.resolve(null)]);
+        const [current, bankState] = await Promise.all([api.funding(contractId!, milestoneId!), owner ? api.clientBank() : Promise.resolve(null)]);
         if (!active) return;
         initialized.current = true; setFunding(current); setBank(bankState); setError('');
         if (current?.fundingStatus === 'FAILED' || current?.fundingStatus === 'SUCCEEDED') { clearAttempt(scope); attempt.current = null; }
-        if (current?.fundingStatus === 'SUCCEEDED' && job.status === 'AWAITING_PAYMENT') {
+        if (current?.fundingStatus === 'SUCCEEDED' && jobStatus.current === 'AWAITING_PAYMENT') {
           const fresh = await api.job(job.id); if (active) onJobUpdated(fresh);
         }
       } catch { if (active) setError('Chưa đối chiếu được nạp tiền hoặc tài khoản ngân hàng. Hãy tải lại trước khi gửi.'); }
@@ -208,7 +212,7 @@ function SimulatedFundingPanel({ job, user, onJobUpdated, blocked = false, opera
     void load();
     return () => { active = false; };
   // Reconciliation is scoped to the immutable participant/contract/milestone.
-  }, [scope, participant, owner, tick]);
+  }, [scope, participant, owner, tick, contractId, milestoneId, job.id, onJobUpdated]);
 
   useEffect(() => {
     if (!fundingUnresolved(funding?.fundingStatus) || !contract?.milestoneId) return;
@@ -224,7 +228,7 @@ function SimulatedFundingPanel({ job, user, onJobUpdated, blocked = false, opera
       if (active) setPollTick(value => value + 1);
     }, retryDelay(funding?.retryAfterSeconds));
     return () => { active = false; window.clearTimeout(timer); };
-  }, [funding, scope, pollTick, contract?.id, contract?.milestoneId, job.id]);
+  }, [funding, scope, pollTick, contract?.id, contract?.milestoneId, job.id, onJobUpdated]);
 
   async function saveBank(event: React.FormEvent) {
     event.preventDefault();
@@ -280,16 +284,16 @@ function SimulatedFundingPanel({ job, user, onJobUpdated, blocked = false, opera
       {!bank?.ready && !loading && <p>Cần tài khoản ngân hàng Client trước khi nạp tiền.</p>}
       {eligible && !editingBank && <button className={adminDisputesSharedClass} disabled={blocked || busy || loading || fundingUnresolved(funding?.fundingStatus)} onClick={() => setEditingBank(true)}>{bank?.ready ? 'Cập nhật ngân hàng' : 'Thiết lập ngân hàng'}</button>}
       {eligible && editingBank && <form className={bankFormClass} onSubmit={saveBank}>
-        <label>Ngân hàng<select value={bankCode} disabled={busy} onChange={e => setBankCode(e.target.value as BankCode)}>{banks.map(code => <option key={code}>{code}</option>)}</select></label>
-        <label>Số tài khoản · 6–34 chữ số<input required pattern="[0-9]{6,34}" maxLength={34} inputMode="numeric" autoComplete="off" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} /></label>
-        <label>Tên chủ tài khoản<input required minLength={2} maxLength={255} autoComplete="off" value={holder} disabled={busy} onChange={e => setHolder(e.target.value)} /></label>
+        <label className={"grid gap-2 font-[650]"}>Ngân hàng<select value={bankCode} disabled={busy} onChange={e => setBankCode(e.target.value as BankCode)}>{banks.map(code => <option key={code}>{code}</option>)}</select></label>
+        <label className={"grid gap-2 font-[650]"}>Số tài khoản · 6–34 chữ số<input required pattern="[0-9]{6,34}" maxLength={34} inputMode="numeric" autoComplete="off" value={number} disabled={busy} onChange={e => setNumber(e.target.value)} /></label>
+        <label className={"grid gap-2 font-[650]"}>Tên chủ tài khoản<input required minLength={2} maxLength={255} autoComplete="off" value={holder} disabled={busy} onChange={e => setHolder(e.target.value)} /></label>
         <ActionGroup><button className={buttonClass} disabled={blocked || busy}>{busy ? 'Đang lưu…' : 'Lưu ngân hàng'}</button><button className={buttonSecondaryClass} type="button" disabled={busy} onClick={() => { setNumber(''); setHolder(''); setEditingBank(false); }}>Quay lại</button></ActionGroup>
       </form>}
       {eligible && !editingBank && !confirm && <ActionGroup><button className={buttonClass} disabled={blocked || busy || loading || !initialized.current || !bank?.ready || fundingUnresolved(funding?.fundingStatus) || funding?.fundingStatus === 'SUCCEEDED'} onClick={() => setConfirm(true)}>{funding?.fundingStatus === 'FAILED' ? 'Thử nạp tiền lại' : attempt.current ? 'Tiếp tục lần nạp tiền trước' : 'Nạp tiền mô phỏng'}</button></ActionGroup>}
       {solanaUiEnabled() && eligible && !loading && !funding && !attempt.current && <button className={adminDisputesSharedClass} disabled={blocked || busy} onClick={onChooseEscrow}>Chọn ký quỹ Solana</button>}
       {eligible && !loading && !funding && !attempt.current && <button className={adminDisputesSharedClass} disabled={blocked || busy} onClick={onChoosePartner}>Chọn ký quỹ đối tác mock</button>}
       {eligible && confirm && <div className={approvalConfirmClass} role="group" aria-label="Xác nhận nạp tiền">
-        <strong>Xác nhận {amount} {contract.currency} · Mô phỏng</strong><p>Capture mô phỏng theo số tiền hợp đồng đã chốt. Không xác nhận chi trả cho Freelancer.</p>
+        <strong className={"block mb-2 text-[18px]"}>Xác nhận {amount} {contract.currency} · Mô phỏng</strong><p className={"max-w-(--content-measure) m-0 text-[15px]"}>Capture mô phỏng theo số tiền hợp đồng đã chốt. Không xác nhận chi trả cho Freelancer.</p>
         <ActionGroup><button className={buttonClass} disabled={blocked || busy} onClick={() => void fund()}>Xác nhận nạp tiền</button><button className={buttonSecondaryClass} disabled={busy} onClick={() => setConfirm(false)}>Quay lại</button></ActionGroup>
       </div>}
     </>}

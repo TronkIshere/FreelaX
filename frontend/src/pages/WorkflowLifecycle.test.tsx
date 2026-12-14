@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/api/client';
-import { MyWork, WorkLifecycle, safeDeliverableUrl } from './WorkLifecycle';
+import { MyWork, WorkLifecycle } from './WorkLifecycle';
+import { safeDeliverableUrl } from '@/lib/workflowContracts';
 import type { ContractSummary, Job, JobSubmission, User } from '@/api/types';
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

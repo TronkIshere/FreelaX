@@ -9,7 +9,7 @@
     "preview": "vite preview --host localhost",
     "test": "vitest run",
     "typecheck": "tsc -b --pretty false",
-    "lint": "eslint . --max-warnings 31",
+    "lint": "eslint . --max-warnings 0",
     "arch:check": "node scripts/check-architecture.mjs",
     "verify": "npm run arch:check && npm run lint && npm run typecheck && npm run test && npm run build"
   },

@@ -203,3 +203,56 @@ selectors they replace. This is the main cost of the migration; see the exceptio
 | 10 Full-system regression verification | PASS for all unit and integration suites; NOT VERIFIED for the compose drivers | section 2 |
 | 11 Minimal complexity | PASS | no new runtime dependency or abstraction; one constants file |
 | 12 Final repository integrity | PASS | diff reviewed; IDE folders left untracked; no backup or audit artefacts committed (the migration tooling stayed outside the repo) |
+
+## 6. Follow-up pass (2026-12-14): the four exceptions of section 4
+Sections 1 to 5 describe commit `0079014` and keep their text. This pass works on the four weaknesses listed in section 4.
+
+| Item | Before (`0079014`) | After |
+|---|---|---|
+| ESLint | 0 errors, 31 warnings, ratchet `--max-warnings 31` | **0 problems**, `--max-warnings 0` |
+| Foundry | 99 tests, 1 flaky (`Deploy.t.sol:79`) | **97 pass, 1 skipped (98)**, 10 suites; 3 runs in a row green |
+| Longest `className` | 112 tokens; 20 literals with 60 or more tokens, 43 with 40 or more | **99 tokens**; 3 with 60 or more, 21 with 40 or more |
+| Class tokens in `frontend/src` | 11,179 tokens, 293.1 k chars | **9,933 tokens, 215.2 k chars** |
+| Ancestor-context tokens `[.x_&]:` | 2,702, 98 k chars | **400, 17.3 k chars** |
+| Descendant tokens `[&_tag]:` | 2,074, 47 k chars | **889, 21.6 k chars** |
+| Production CSS (minified, gzip) | 326.8 kB, 46.3 kB | **284.3 kB, 41.1 kB** |
+| Production JS (minified, gzip) | 1,240.9 kB, 327.7 kB | **1,172.3 kB, 322.4 kB** |
+
+What was done:
+- **Lint.**
+  - `only-export-components`: non-component exports moved to `auth/useSession.ts`, `components/ui/stateTones.ts`,
+    `lib/paymentJourney.ts`, `pages/reviewOpportunity.ts`, `lib/workflowContracts.ts`, `lib/avalanchePresentation.ts` and
+    `lib/avalancheActions.ts`.
+  - `exhaustive-deps`: `load` functions became `useCallback` and effects depend on them. The values an effect reads are
+    named locals.
+  - Funding reads the latest job status through a ref, so a status change alone does not restart reconciliation.
+    `onJobUpdated` is a stable state setter.
+- **Foundry.**
+  - Root cause: the V1 and V2 local deploy tests both write `./deployments/LOCAL_SIMULATION.json`, and forge runs test
+    contracts in parallel.
+  - Fix: one test now runs both deployments in sequence.
+  - `test_v2RefusesMainnet` sets the same `DEPLOY_ENVIRONMENT` as every other test.
+  - `script/` and `src/` are unchanged.
+- **Class strings,** by static analysis of the JSX component graph against the Tailwind design system, not by hand:
+  - removed contextual tokens whose ancestor or descendant can never exist (1,219);
+  - removed utilities that always lose to another utility on the same element;
+  - stripped ancestor contexts that are always true;
+  - moved `[&_tag]:x` onto the descendant elements themselves (1,137);
+  - rewrote tokens into Tailwind's canonical spelling, for example `[transform-origin:top]` to `origin-top`.
+
+  A rewrite was kept only if, for every overlapping rival utility, the winner (importance, specificity, order, media range)
+  stays the same.
+- **Visual check.**
+  - Method: the browser harness of section 2 compared all 1,060 test-rendered DOM states against `0079014`, at 12 widths
+    (1440 to 390 px).
+  - Result: **0 differing computed properties**.
+  - Not compared: 4 `kinetic.test.tsx` states, whose snapshot count varies from run to run.
+- **Bundle.** It is smaller than in `0079014` but still larger than before Tailwind (28.6 kB CSS gzip). Per-element arbitrary
+  values are the cost of Tailwind-only styling. Route-level code splitting would shrink the first load, but it changes loading
+  behaviour and is not done.
+
+Still open:
+- 21 class lists have 40 or more tokens. Most are in `PageBlocks.tsx` (shared shells), `ContractLifecycle.tsx` and
+  `App.tsx`. Shortening them further means splitting components, which is a redesign.
+- The analysis and harness scripts are working tools and are not committed. The visual check covers only states that the
+  tests render.

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError, hasAuthority } from '@/api/client';
 import { ActionGroup, EvidenceDisclosure, FactGrid, PageHeading, SectionHeading, StatePanel } from '@/components/ui/PageBlocks';
-import { AvalancheEscrowPanel, avalancheUiEnabled } from './AvalancheEscrowPanel';
+import { AvalancheEscrowPanel } from './AvalancheEscrowPanel';
+import { avalancheUiEnabled } from '@/lib/avalanchePresentation';
 import { DisputeError, DisputeLink, DisputeRecord } from './ContractDispute';
 import { disputeLabel, disputeLabels, fundingLabel, submissionLabel } from '@/lib/status';
 import { clearAttempt, localInstant, readAttempt, saveAttempt } from '@/lib/workflowContracts';
@@ -25,15 +26,15 @@ function DisputeQueue() {
   }, [status, page, tick]);
   return <>
     <PageHeading eyebrow="Quản trị / Tranh chấp" title="Hồ sơ cần đối chiếu." description="Tiếp nhận hồ sơ, xem bằng chứng và đưa ra quyết định trong phạm vi MVP." />
-    <label className="admin-filter grid gap-2 max-w-110 my-6 [&_select]:w-full [&_select]:min-h-[42px] [&_select]:p-[8px_10px] [&_select]:[border-width:2px] [&_select]:border-solid [&_select]:border-ink [&_select]:bg-cream [&_select]:text-ink">Trạng thái hồ sơ<select value={status} onChange={e => { setPage(0); setStatus(e.target.value as DisputeStatus); }}>
+    <label className="admin-filter grid gap-2 max-w-110 my-6">Trạng thái hồ sơ<select className={"w-full min-h-10.5 p-[8px_10px] [border-width:2px] border-solid border-ink bg-cream text-ink"} value={status} onChange={e => { setPage(0); setStatus(e.target.value as DisputeStatus); }}>
       {Object.entries(disputeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label>
     {loading && <StatePanel kind="loading" title="Đang tải hàng đợi" body="Marketplace đang trả hồ sơ theo trạng thái đã chọn." />}
     <DisputeError error={error} />
     {!loading && !error && !result?.content.length && <StatePanel kind="empty" title="Không có hồ sơ" body="Không có hồ sơ ở trang và trạng thái này." />}
     {result && <section className="admin-queue" aria-label="Hàng đợi tranh chấp">
-      {result.content.map(item => <article className="grid grid-cols-[minmax(0,_2fr)_minmax(0,_1fr)] gap-8 py-6 [border-bottom-width:1px] [border-bottom-style:solid] border-b-line [&_h2]:text-[24px] [&_p]:wrap-anywhere" key={item.disputeId}>
-        <div><h2><Link to={'/admin/disputes/' + encodeURIComponent(item.disputeId)}>{item.reasonCode}</Link></h2><p>{item.description}</p></div>
+      {result.content.map(item => <article className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-8 py-6 [border-bottom-width:1px] [border-bottom-style:solid] border-b-line [&_p]:wrap-anywhere" key={item.disputeId}>
+        <div><h2 className={"text-[24px]"}><Link to={'/admin/disputes/' + encodeURIComponent(item.disputeId)}>{item.reasonCode}</Link></h2><p>{item.description}</p></div>
         <div><strong>{disputeLabel(item.status)}</strong><p className={metadataClass}>Mở {localInstant(item.openedAt)}</p><p className={metadataClass}>{item.claimedBy ? 'Đã có Admin tiếp nhận' : 'Chưa tiếp nhận'}</p></div>
       </article>)}
       <ActionGroup label="Phân trang hồ sơ"><button className={buttonSecondaryClass} disabled={loading || result.number <= 0} onClick={() => setPage(result.number - 1)}>Trang trước</button>
@@ -93,11 +94,12 @@ function AdminCase({ id, user }: { id: string; user: User }) {
   const canClaim = recoveryReady && verified && !participant && dispute?.status === 'OPEN'
     && (!dispute.negotiationUntil || Date.now() >= new Date(dispute.negotiationUntil).getTime());
   const canResolve = recoveryReady && verified && !participant && dispute?.status === 'UNDER_REVIEW' && dispute.claimedBy === user.id;
+  const disputeStatus = dispute?.status;
   useEffect(() => {
-    if (!dispute || !['DECISION_PENDING_RELEASE', 'DECISION_PENDING_REFUND'].includes(dispute.status)) return;
+    if (!disputeStatus || !['DECISION_PENDING_RELEASE', 'DECISION_PENDING_REFUND'].includes(disputeStatus)) return;
     const timer = window.setInterval(() => { if (!lock.current && document.visibilityState !== 'hidden') void read().catch(setError); }, 30000);
     return () => clearInterval(timer);
-  }, [dispute?.status, read]);
+  }, [disputeStatus, read]);
   async function refresh() {
     if (lock.current) return; setBusy(true);
     try { await read(); setError(null); } catch (cause) { setVerified(false); setError(cause); } finally { if (alive.current) setBusy(false); }

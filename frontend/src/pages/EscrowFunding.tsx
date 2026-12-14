@@ -28,12 +28,13 @@ export function EscrowFundingPanel({ job, user, onJobUpdated, blocked = false,
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { onMutationChange?.(busy); }, [busy, onMutationChange]);
+  const contractId = contract?.id, milestoneId = contract?.milestoneId, paymentRail = contract?.paymentRail;
   useEffect(() => {
-    if (!participant || !contract?.milestoneId) { setLoading(false); return; }
+    if (!participant || !contractId || !milestoneId) { setLoading(false); return; }
     let active = true;
     async function load() {
       try {
-        const next = await api.escrowFunding(contract!.id, contract!.milestoneId!);
+        const next = await api.escrowFunding(contractId!, milestoneId!);
         if (!active) return;
         setView(next); setError('');
         if (liveStatuses.has(next.status) && job.status === 'AWAITING_PAYMENT') {
@@ -41,14 +42,14 @@ export function EscrowFundingPanel({ job, user, onJobUpdated, blocked = false,
           if (active) onJobUpdated(fresh);
         }
       } catch (cause) {
-        if (active && !(cause instanceof ApiError && cause.status === 404 && contract!.paymentRail !== 'SOLANA_ESCROW')) {
+        if (active && !(cause instanceof ApiError && cause.status === 404 && paymentRail !== 'SOLANA_ESCROW')) {
           setError('Chưa cập nhật được trạng thái giữ tiền. Hãy thử lại.');
         }
       } finally { if (active) setLoading(false); }
     }
     void load();
     return () => { active = false; };
-  }, [contract?.id, contract?.milestoneId, contract?.paymentRail, participant, job.id, job.status, tick]);
+  }, [contractId, milestoneId, paymentRail, participant, job.id, job.status, tick, onJobUpdated]);
 
   useEffect(() => {
     if (!view || !['AWAITING_SIGNATURE', 'PENDING_CONFIRMATION', 'UNCONFIRMED'].includes(view.status)) return;
@@ -115,8 +116,8 @@ export function EscrowFundingPanel({ job, user, onJobUpdated, blocked = false,
       {!view && onChooseBack && contract.paymentRail !== 'SOLANA_ESCROW' && contract.paymentRail !== 'UNIFIED_USDC_PAYOUT' && <button className={buttonSecondaryClass} disabled={busy} onClick={onChooseBack}>Quay lại thanh toán mô phỏng</button>}
     </ActionGroup>}
     {build && <div className={approvalConfirmClass} role="group" aria-label="Xác nhận giữ tiền">
-      <strong>Xác nhận giữ {expectedUsdc == null ? contract.amount : expectedUsdc} {expectedUsdc == null ? contract.currency : 'USD'} cho công việc</strong>
-      <p>Freelancer chỉ bắt đầu sau khi khoản tiền được xác nhận.</p>
+      <strong className={"block mb-2 text-[18px]"}>Xác nhận giữ {expectedUsdc == null ? contract.amount : expectedUsdc} {expectedUsdc == null ? contract.currency : 'USD'} cho công việc</strong>
+      <p className={"max-w-(--content-measure) m-0 text-[15px]"}>Freelancer chỉ bắt đầu sau khi khoản tiền được xác nhận.</p>
       <label><input type="checkbox" checked={confirmedTerms} disabled={busy} onChange={event => setConfirmedTerms(event.target.checked)} /> Tôi đồng ý giữ khoản tiền này theo điều khoản công việc.</label>
       <ActionGroup><button className={buttonClass} disabled={busy || blocked || !confirmedTerms} onClick={() => void signAndFund()}>{busy ? 'Đang xác nhận…' : 'Xác nhận giữ tiền'}</button></ActionGroup>
     </div>}
